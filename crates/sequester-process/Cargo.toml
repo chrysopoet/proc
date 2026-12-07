@@ -1,0 +1,23 @@
+[package]
+name = "sequester-process"
+description = "The process adapter of sequester: starts, watches and stops programs on this machine, in process groups or job objects."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+sequester = { path = "../sequester" }
+tempfile = "3"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+
+[dev-dependencies]
+sequester-testkit = { path = "../sequester-testkit" }
+
+[target.'cfg(unix)'.dev-dependencies]
+libc = "0.2"

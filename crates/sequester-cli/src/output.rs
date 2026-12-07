@@ -1,0 +1,246 @@
+//! What each command prints: text for people, and JSON for scripts. The JSON shapes are described by
+//! `sequester schema` (see `schema.rs`), and the tests check real output against them.
+
+use std::time::Duration;
+
+use sequester::{End, Execution, Served, ServedWhile, Stopped};
+use serde_json::{json, Value as Json};
+
+use crate::error::CliError;
+
+/// A command's answer: text for standard output, an optional report for people on standard error,
+/// the JSON that replaces both with `--json`, and whether the user interrupted it.
+pub struct Answer {
+    pub text: String,
+    pub report: Option<String>,
+    pub json: Json,
+    pub interrupted: bool,
+}
+
+pub fn json_text(value: &Json) -> String {
+    format!(
+        "{}\n",
+        serde_json::to_string_pretty(value).unwrap_or_default()
+    )
+}
+
+/// A byte count in the largest binary unit that keeps it at one or more.
+fn bytes(count: u64) -> String {
+    const UNITS: [&str; 4] = ["bytes", "KiB", "MiB", "GiB"];
+    let mut value = count as f64;
+    let mut unit = 0;
+    while value >= 1024.0 && unit + 1 < UNITS.len() {
+        value /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{count} bytes")
+    } else {
+        format!("{value:.1} {}", UNITS[unit])
+    }
+}
+
+fn milliseconds(duration: Duration) -> f64 {
+    duration.as_secs_f64() * 1000.0
+}
+
+/// How a command ended, in words.
+fn ended(execution: &Execution, timeout: Option<Duration>) -> String {
+    match (execution.timed_out, execution.code) {
+        (true, _) => format!(
+            "stopped at its time limit of {:.3} s",
+            timeout.unwrap_or_default().as_secs_f64()
+        ),
+        (false, Some(code)) => format!("exit code {code}"),
+        (false, None) => "killed by a signal".to_string(),
+    }
+}
+
+fn execution_json(execution: &Execution) -> Json {
+    json!({
+        "exit_code": execution.code,
+        "timed_out": execution.timed_out,
+        "elapsed_ms": milliseconds(execution.elapsed),
+        "peak_memory_bytes": execution.peak_memory,
+    })
+}
+
+/// What a stopped service used, as JSON.
+fn stopped_json(stopped: &Stopped) -> serde_json::Map<String, Json> {
+    let value = json!({
+        "peak_memory_bytes": stopped.peak_memory,
+        "peak_footprint_bytes": stopped.peak_footprint,
+        "group_peak_memory_bytes": stopped.group_peak_memory,
+        "group_peak_footprint_bytes": stopped.group_peak_footprint,
+        "group_unread": stopped.group_unread,
+    });
+    match value {
+        Json::Object(map) => map,
+        _ => unreachable!("an object"),
+    }
+}
+
+/// What a stopped service used, in words: its own peak, and its group's when the system gives it.
+fn stopped_words(stopped: &Stopped) -> String {
+    let own = stopped.peak_footprint.unwrap_or(stopped.peak_memory);
+    let mut words = format!("peak memory {}", bytes(own));
+    if let Some(group) = stopped.group_peak_footprint.or(stopped.group_peak_memory) {
+        words.push_str(&format!(", its group {}", bytes(group)));
+    }
+    words
+}
+
+/// How a program run by `run` ended. The text is a report on standard error: the program's own
+/// output is on standard output.
+pub fn ran(execution: &Execution, timeout: Option<Duration>) -> Answer {
+    Answer {
+        text: String::new(),
+        report: Some(format!(
+            "sequester: {}, {:.3} s, peak memory {}\n",
+            ended(execution, timeout),
+            execution.elapsed.as_secs_f64(),
+            bytes(execution.peak_memory)
+        )),
+        json: execution_json(execution),
+        interrupted: false,
+    }
+}
+
+/// How a server run by `run --ready` ended, or the error of one that was never ready.
+pub fn served(served: Served, timeout: Option<Duration>) -> Result<Answer, CliError> {
+    let (ready_after, end, elapsed, stopped) = match served {
+        Served::Ran {
+            ready_after,
+            end,
+            elapsed,
+            stopped,
+        } => (ready_after, end, elapsed, stopped),
+        Served::NotReady(unready) => {
+            return Err(CliError::NotReady {
+                unready: Box::new(unready),
+                limit: timeout,
+            })
+        }
+    };
+    let (end_name, exit_code, words) = match end {
+        End::Exited(Some(code)) => ("exited", Some(code), format!("exit code {code}")),
+        End::Exited(None) => ("exited", None, "killed by a signal".to_string()),
+        End::TimedOut => (
+            "timed_out",
+            None,
+            format!(
+                "stopped at its time limit of {:.3} s",
+                timeout.unwrap_or_default().as_secs_f64()
+            ),
+        ),
+        End::Interrupted => ("interrupted", None, "stopped on Ctrl-C".to_string()),
+    };
+    let mut json = stopped_json(&stopped);
+    json.insert("ready_after_ms".into(), json!(milliseconds(ready_after)));
+    json.insert("end".into(), json!(end_name));
+    json.insert("exit_code".into(), json!(exit_code));
+    json.insert("elapsed_ms".into(), json!(milliseconds(elapsed)));
+    Ok(Answer {
+        text: String::new(),
+        report: Some(format!(
+            "sequester: {words}, {:.3} s, {}\n",
+            elapsed.as_secs_f64(),
+            stopped_words(&stopped)
+        )),
+        json: Json::Object(json),
+        interrupted: end == End::Interrupted,
+    })
+}
+
+/// How `with` ended: the command, and the server it ran against, or the error of a server that was
+/// never ready.
+pub fn served_while(served: ServedWhile, timeout: Option<Duration>) -> Result<Answer, CliError> {
+    let (ready_after, command, stopped) = match served {
+        ServedWhile::Ran {
+            ready_after,
+            command,
+            stopped,
+        } => (ready_after, command, stopped),
+        ServedWhile::NotReady(unready) => {
+            return Err(CliError::NotReady {
+                unready: Box::new(unready),
+                limit: timeout,
+            })
+        }
+    };
+    Ok(Answer {
+        text: String::new(),
+        report: Some(format!(
+            "sequester: the command: {}, {:.3} s, peak memory {}; the server: {}\n",
+            ended(&command, timeout),
+            command.elapsed.as_secs_f64(),
+            bytes(command.peak_memory),
+            stopped_words(&stopped)
+        )),
+        json: json!({
+            "ready_after_ms": milliseconds(ready_after),
+            "command": execution_json(&command),
+            "server": Json::Object(stopped_json(&stopped)),
+        }),
+        interrupted: false,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_byte_count_is_shown_in_its_largest_unit() {
+        assert_eq!(bytes(512), "512 bytes");
+        assert_eq!(bytes(1536), "1.5 KiB");
+        assert_eq!(bytes(40 << 20), "40.0 MiB");
+        assert_eq!(bytes(3 << 30), "3.0 GiB");
+    }
+
+    fn execution(code: Option<i32>, timed_out: bool) -> Execution {
+        Execution {
+            stdout: Vec::new(),
+            stderr_tail: Vec::new(),
+            code,
+            elapsed: Duration::from_millis(1500),
+            timed_out,
+            peak_memory: 2 << 20,
+        }
+    }
+
+    const STOPPED: Stopped = Stopped {
+        peak_memory: 1 << 20,
+        peak_footprint: None,
+        group_peak_memory: Some(3 << 20),
+        group_peak_footprint: None,
+        group_unread: 0,
+    };
+
+    #[test]
+    fn the_report_says_how_the_program_ended() {
+        let report = |e| ran(&e, Some(Duration::from_secs(2))).report.unwrap();
+        assert!(report(execution(Some(3), false)).contains("exit code 3"));
+        assert!(report(execution(None, false)).contains("killed by a signal"));
+        assert!(report(execution(None, true)).contains("time limit of 2.000 s"));
+        assert!(report(execution(Some(0), false)).contains("peak memory 2.0 MiB"));
+    }
+
+    #[test]
+    fn a_server_stopped_on_ctrl_c_is_reported_and_marked_interrupted() {
+        let answer = served(
+            Served::Ran {
+                ready_after: Duration::from_millis(10),
+                end: End::Interrupted,
+                elapsed: Duration::from_secs(1),
+                stopped: STOPPED,
+            },
+            None,
+        )
+        .unwrap_or_else(|_| panic!("an answer"));
+        assert!(answer.interrupted);
+        assert_eq!(answer.json["end"], "interrupted");
+        let report = answer.report.unwrap();
+        assert!(report.contains("its group 3.0 MiB"), "{report}");
+    }
+}

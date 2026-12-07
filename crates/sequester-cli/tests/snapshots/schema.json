@@ -1,0 +1,239 @@
+{
+  "$defs": {
+    "error": {
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "description": "Stable. Scripts match this, never the message. Exit codes: usage and probe_invalid 2; program_not_found, program_not_allowed, program_not_started and machine 1; not_ready 3; interrupted 130.",
+              "enum": [
+                "usage",
+                "probe_invalid",
+                "program_not_found",
+                "program_not_allowed",
+                "program_not_started",
+                "machine",
+                "not_ready",
+                "interrupted"
+              ]
+            },
+            "message": {
+              "description": "For people; its wording may change.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "execution": {
+      "additionalProperties": false,
+      "properties": {
+        "elapsed_ms": {
+          "description": "The time from starting the program until it ended, in milliseconds.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "exit_code": {
+          "description": "The program's exit code; null when a signal or the time limit ended it.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "peak_memory_bytes": {
+          "description": "The largest resident memory of the program's own process, in bytes. A process it started is not counted.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "timed_out": {
+          "description": "Whether the time limit was reached, and the program and everything it started were stopped.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "exit_code",
+        "timed_out",
+        "elapsed_ms",
+        "peak_memory_bytes"
+      ],
+      "type": "object"
+    },
+    "stopped": {
+      "additionalProperties": false,
+      "properties": {
+        "group_peak_footprint_bytes": {
+          "description": "macOS: the sum of the lifetime peak physical footprints of every process of the group that ran when it was stopped. Null elsewhere.",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "group_peak_memory_bytes": {
+          "description": "Linux and Windows: the sum of the lifetime peak resident memory of every process of the program's group that ran when it was stopped. Each peak is exact; their sum is an upper bound of the group's. Null on macOS.",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "group_unread": {
+          "description": "How many processes of the group could not be read, and are left out of the sums.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "peak_footprint_bytes": {
+          "description": "macOS: the lifetime peak physical footprint of the program's own process, which counts the GPU memory it held. Null elsewhere.",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "peak_memory_bytes": {
+          "description": "The largest resident memory of the program's own process, in bytes.",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "peak_memory_bytes",
+        "peak_footprint_bytes",
+        "group_peak_memory_bytes",
+        "group_peak_footprint_bytes",
+        "group_unread"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Every --json output of sequester, and what its commands read. `run` and `with` start the programs given after --, with no shell: a program may print anything, and with --json its standard output goes to sequester's standard error. `with` takes a server, then --, then a command. `--ready` takes a probe (input.ready_probe). A non-zero exit code of a program is in its report, not in sequester's exit code.",
+  "input": {
+    "ready_probe": {
+      "description": "The text of --ready: tcp:PORT or tcp:HOST:PORT, ready when a connection opens (the host is 127.0.0.1 unless named); or http://HOST[:PORT][/PATH], ready when a GET of the path is answered with a 2xx status (the port is 80 unless named). An IPv6 host is in brackets. Printable ASCII only.",
+      "pattern": "^(tcp:((\\[[!-.0->@-Z\\\\^-~]+\\]|[!-.0-9;->@-Z\\\\^-~]+):)?([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])|http://(\\[[!-.0->@-Z\\\\^-~]+\\]|[!-.0-9;->@-Z\\\\^-~]+)(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?([/?][!-~]*)?)$",
+      "type": "string"
+    }
+  },
+  "outputs": {
+    "error": {
+      "$ref": "#/$defs/error"
+    },
+    "run": {
+      "$ref": "#/$defs/execution",
+      "description": "`run` without --ready: how the program ended."
+    },
+    "run_ready": {
+      "additionalProperties": false,
+      "description": "`run --ready`: when the program was ready, why the watch ended, and what it and its group used. A program that is never ready is the error not_ready.",
+      "properties": {
+        "elapsed_ms": {
+          "description": "The time from its start until it was stopped, in milliseconds.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "end": {
+          "description": "Why the watch ended: the program exited by itself, --timeout passed, or Ctrl-C (exit code 130). In the last two it was stopped.",
+          "enum": [
+            "exited",
+            "timed_out",
+            "interrupted"
+          ]
+        },
+        "exit_code": {
+          "description": "The exit code when it exited by itself; null when a signal ended it or it was stopped.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "group_peak_footprint_bytes": {
+          "description": "macOS: the sum of the lifetime peak physical footprints of every process of the group that ran when it was stopped. Null elsewhere.",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "group_peak_memory_bytes": {
+          "description": "Linux and Windows: the sum of the lifetime peak resident memory of every process of the program's group that ran when it was stopped. Each peak is exact; their sum is an upper bound of the group's. Null on macOS.",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "group_unread": {
+          "description": "How many processes of the group could not be read, and are left out of the sums.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "peak_footprint_bytes": {
+          "description": "macOS: the lifetime peak physical footprint of the program's own process, which counts the GPU memory it held. Null elsewhere.",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "peak_memory_bytes": {
+          "description": "The largest resident memory of the program's own process, in bytes.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "ready_after_ms": {
+          "description": "When the probe first said the program was ready, from its start, in milliseconds.",
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "peak_memory_bytes",
+        "peak_footprint_bytes",
+        "group_peak_memory_bytes",
+        "group_peak_footprint_bytes",
+        "group_unread",
+        "ready_after_ms",
+        "end",
+        "exit_code",
+        "elapsed_ms"
+      ],
+      "type": "object"
+    },
+    "with": {
+      "additionalProperties": false,
+      "description": "`with`: when the server was ready, how the command ended, and what the server used. A server that is never ready is the error not_ready, and the command does not run.",
+      "properties": {
+        "command": {
+          "$ref": "#/$defs/execution"
+        },
+        "ready_after_ms": {
+          "description": "When the probe first said the server was ready, from its start, in milliseconds.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "server": {
+          "$ref": "#/$defs/stopped"
+        }
+      },
+      "required": [
+        "ready_after_ms",
+        "command",
+        "server"
+      ],
+      "type": "object"
+    }
+  },
+  "title": "sequester JSON interface"
+}
