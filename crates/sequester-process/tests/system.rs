@@ -427,6 +427,101 @@ mod processes {
         assert!(gone(pid));
     }
 
+    /// The two ways a command's wait runs (ADR 0005): on the child's exit, and the polling
+    /// fallback of a system that cannot wait on one. Each gets its own interruption flag.
+    fn waits() -> [(&'static str, System, Arc<AtomicBool>); 2] {
+        let (a, b) = (
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(AtomicBool::new(false)),
+        );
+        [
+            ("on the exit", System::new(a.clone()), a),
+            ("polling", System::new(b.clone()).without_exit_wait(), b),
+        ]
+    }
+
+    #[test]
+    fn a_command_that_ends_at_once_is_seen_at_once_whatever_the_period_of_the_wait() {
+        // A wait that slept on its timer would take 10 s.
+        let system = System::default().with_poll(Duration::from_secs(10));
+        let began = Instant::now();
+        let execution = system.execute(&shell("exit 3"), None).unwrap();
+        assert_eq!(execution.code, Some(3));
+        assert!(
+            began.elapsed() < Duration::from_secs(5),
+            "{:?}",
+            began.elapsed()
+        );
+        assert!(
+            execution.elapsed < Duration::from_secs(5),
+            "{:?}",
+            execution.elapsed
+        );
+    }
+
+    #[test]
+    fn the_time_of_a_short_command_is_not_a_multiple_of_the_period_of_the_wait() {
+        // With a period of 200 ms, a command of a few milliseconds is not timed at 200 ms.
+        let system = System::default().with_poll(Duration::from_millis(200));
+        for _ in 0..5 {
+            let execution = system.execute(&shell("exit 0"), None).unwrap();
+            assert!(
+                execution.elapsed < Duration::from_millis(150),
+                "{:?}",
+                execution.elapsed
+            );
+        }
+    }
+
+    #[test]
+    fn a_command_killed_by_a_signal_is_seen_at_once_with_no_exit_code() {
+        for (how, system, _) in waits() {
+            let execution = system.execute(&shell("kill -KILL $$"), None).unwrap();
+            assert_eq!(execution.code, None, "{how}");
+            assert!(!execution.timed_out, "{how}");
+        }
+    }
+
+    #[test]
+    fn the_limit_ends_a_command_that_does_not_end_on_its_own_in_both_waits() {
+        for (how, system, _) in waits() {
+            let execution = system
+                .execute(&shell("sleep 30"), Some(Duration::from_millis(100)))
+                .unwrap();
+            assert!(execution.timed_out, "{how}");
+            assert!(execution.elapsed < Duration::from_secs(10), "{how}");
+        }
+    }
+
+    #[test]
+    fn a_streamed_command_hands_every_byte_in_both_waits() {
+        for (how, system, _) in waits() {
+            let mut handed = Vec::new();
+            let execution = system
+                .execute_streaming(
+                    &shell("echo one; sleep 0.05; echo two"),
+                    None,
+                    &mut |bytes| handed.extend_from_slice(bytes),
+                )
+                .unwrap();
+            assert_eq!(execution.code, Some(0), "{how}");
+            assert_eq!(handed, b"one\ntwo\n", "{how}");
+        }
+    }
+
+    #[test]
+    fn an_interruption_ends_a_command_in_both_waits() {
+        for (how, system, flag) in waits() {
+            let setter = flag.clone();
+            thread::spawn(move || {
+                thread::sleep(Duration::from_millis(100));
+                setter.store(true, Ordering::SeqCst);
+            });
+            let error = system.execute(&shell("sleep 30"), None).unwrap_err();
+            assert!(matches!(error, Error::Interrupted), "{how}: {error:?}");
+        }
+    }
+
     #[test]
     fn an_interruption_stops_what_the_command_started() {
         let file = scratch("interrupt").join("pid");

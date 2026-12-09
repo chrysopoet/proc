@@ -30,12 +30,52 @@ const POLL: Duration = Duration::from_millis(5);
 pub struct System {
     /// Set when the user interrupts (Ctrl-C). Waits end promptly and stop what they wait for.
     interrupted: Arc<AtomicBool>,
+    /// How a command's wait is paced (ADR 0005).
+    pace: Pace,
+}
+
+/// How a command's wait is paced: the period of its other work, and whether it sleeps on the
+/// child's exit (ADR 0005).
+#[derive(Clone, Copy)]
+struct Pace {
+    /// The timeout of each wait, and so the period of the other work.
+    poll: Duration,
+    /// Whether the wait wakes on the child's exit. When not, it polls, as on a system with no such
+    /// wait.
+    on_exit: bool,
+}
+
+impl Default for Pace {
+    fn default() -> Self {
+        Pace {
+            poll: POLL,
+            on_exit: true,
+        }
+    }
 }
 
 impl System {
     /// A system that stops what it waits for when `interrupted` is set, as on Ctrl-C.
     pub fn new(interrupted: Arc<AtomicBool>) -> Self {
-        System { interrupted }
+        System {
+            interrupted,
+            pace: Pace::default(),
+        }
+    }
+
+    /// For tests: the period of a command's other work, in place of 5 ms. A wait still wakes at a
+    /// command's end, so the period does not delay it (ADR 0005).
+    #[doc(hidden)]
+    pub fn with_poll(mut self, poll: Duration) -> Self {
+        self.pace.poll = poll;
+        self
+    }
+
+    /// For tests: a command's wait polls, as on a system that cannot wait on an exit (ADR 0005).
+    #[doc(hidden)]
+    pub fn without_exit_wait(mut self) -> Self {
+        self.pace.on_exit = false;
+        self
     }
 }
 
@@ -215,6 +255,7 @@ impl System {
             began,
             limit,
             &self.interrupted,
+            self.pace,
             &mut each_poll,
         );
         // Whatever the command left running ends with it, whatever happened to the wait.
@@ -242,7 +283,7 @@ impl System {
             } else {
                 waited.status.code()
             },
-            elapsed: began.elapsed(),
+            elapsed: waited.elapsed,
             timed_out: waited.timed_out,
             peak_memory: waited.peak_memory,
         })
@@ -437,10 +478,11 @@ impl Drop for Running {
     }
 }
 
-/// How a command's wait ended: its status, its peak memory in bytes, and why it was stopped, if it
-/// was.
+/// How a command's wait ended: its status, how long it ran, its peak memory in bytes, and why it was
+/// stopped, if it was. The time is read as the wait wakes, before the child is reaped (ADR 0005).
 struct Waited {
     status: ExitStatus,
+    elapsed: Duration,
     peak_memory: u64,
     timed_out: bool,
     interrupted: bool,
@@ -463,7 +505,7 @@ mod platform {
 
     use sequester::Reading;
 
-    use super::{Ended, GroupPeaks, Waited, POLL};
+    use super::{Ended, GroupPeaks, Pace, Waited};
 
     /// Reaps the child if it has ended, with its own resource use, without waiting. With
     /// `footprint`, its peak footprint is read first, on macOS.
@@ -729,20 +771,179 @@ mod platform {
         }
     }
 
+    /// A wait for a child's exit (ADR 0005): it wakes as soon as the child ends, or after its
+    /// timeout. Where the system has no such wait, or a test turns it off, it only sleeps for the
+    /// timeout, and the caller polls.
+    pub struct ExitWait(Inner);
+
+    enum Inner {
+        /// No wait on the exit: sleep.
+        Sleep,
+        /// The child had ended already when the wait was set up (macOS reports it so).
+        #[cfg(target_os = "macos")]
+        Ended,
+        /// A descriptor that becomes ready when the child ends: a kqueue with `NOTE_EXIT` on macOS,
+        /// a pidfd on Linux.
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        Ready(std::os::fd::OwnedFd),
+    }
+
+    impl ExitWait {
+        /// Sets up the wait for `child`. When it cannot be, the wait sleeps.
+        pub fn new(child: &Child, on_exit: bool) -> ExitWait {
+            if !on_exit {
+                return ExitWait(Inner::Sleep);
+            }
+            ExitWait(watch(child).unwrap_or(Inner::Sleep))
+        }
+
+        /// Waits for the child to end, for at most `timeout`. Whether it ended is for the caller
+        /// to see: a wake for another reason, such as a signal, is not an error.
+        pub fn wait(&mut self, timeout: Duration) -> io::Result<()> {
+            match &self.0 {
+                Inner::Sleep => thread::sleep(timeout),
+                #[cfg(target_os = "macos")]
+                Inner::Ended => {}
+                #[cfg(any(target_os = "macos", target_os = "linux"))]
+                Inner::Ready(fd) => ready(fd, timeout)?,
+            }
+            Ok(())
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn watch(child: &Child) -> Option<Inner> {
+        use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+        let pid = pid(child).ok()?;
+        // SAFETY: `kqueue` returns a new descriptor or -1; the descriptor is owned from here, and
+        // closed once, when `OwnedFd` drops. `change` is valid for the call, which reads one.
+        let queue = unsafe { libc::kqueue() };
+        if queue < 0 {
+            return None;
+        }
+        let queue = unsafe { OwnedFd::from_raw_fd(queue) };
+        unsafe {
+            libc::fcntl(queue.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC);
+        }
+        let change = libc::kevent {
+            ident: usize::try_from(pid).ok()?,
+            filter: libc::EVFILT_PROC,
+            flags: libc::EV_ADD | libc::EV_ONESHOT,
+            fflags: libc::NOTE_EXIT,
+            data: 0,
+            udata: std::ptr::null_mut(),
+        };
+        let set = unsafe {
+            libc::kevent(
+                queue.as_raw_fd(),
+                &change,
+                1,
+                std::ptr::null_mut(),
+                0,
+                std::ptr::null(),
+            )
+        };
+        if set == 0 {
+            return Some(Inner::Ready(queue));
+        }
+        // The child has ended already, and is not yet reaped: there is nothing to wait for.
+        if io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH) {
+            return Some(Inner::Ended);
+        }
+        None
+    }
+
+    #[cfg(target_os = "macos")]
+    fn ready(queue: &std::os::fd::OwnedFd, timeout: Duration) -> io::Result<()> {
+        use std::os::fd::AsRawFd;
+        let timeout = libc::timespec {
+            tv_sec: libc::time_t::try_from(timeout.as_secs()).unwrap_or(libc::time_t::MAX),
+            tv_nsec: libc::c_long::from(timeout.subsec_nanos()),
+        };
+        // SAFETY: `event` is valid for one write for the call, and `timeout` for a read.
+        let mut event: libc::kevent = unsafe { std::mem::zeroed() };
+        let got = unsafe {
+            libc::kevent(
+                queue.as_raw_fd(),
+                std::ptr::null(),
+                0,
+                &mut event,
+                1,
+                &timeout,
+            )
+        };
+        interrupted_is_a_wake(got)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn watch(child: &Child) -> Option<Inner> {
+        use std::os::fd::FromRawFd;
+        let pid = pid(child).ok()?;
+        // SAFETY: `pidfd_open` returns a new descriptor or -1 (`ENOSYS` before Linux 5.3), which
+        // is close-on-exec; the descriptor is owned from here, and closed once, when `OwnedFd` drops.
+        let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
+        let fd = libc::c_int::try_from(fd).ok().filter(|fd| *fd >= 0)?;
+        Some(Inner::Ready(unsafe {
+            std::os::fd::OwnedFd::from_raw_fd(fd)
+        }))
+    }
+
+    #[cfg(target_os = "linux")]
+    fn ready(pidfd: &std::os::fd::OwnedFd, timeout: Duration) -> io::Result<()> {
+        use std::os::fd::AsRawFd;
+        let mut wanted = libc::pollfd {
+            fd: pidfd.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // Rounded up, so a short timeout does not become a busy loop.
+        let millis = libc::c_int::try_from(timeout.as_nanos().div_ceil(1_000_000))
+            .unwrap_or(libc::c_int::MAX);
+        // SAFETY: `wanted` is valid for reads and writes for the call, which uses one.
+        let got = unsafe { libc::poll(&mut wanted, 1, millis) };
+        interrupted_is_a_wake(got)
+    }
+
+    /// A wait cut short by a signal wakes the caller, which looks again; any other failure is one.
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    fn interrupted_is_a_wake(got: libc::c_int) -> io::Result<()> {
+        if got >= 0 {
+            return Ok(());
+        }
+        let error = io::Error::last_os_error();
+        if error.kind() == io::ErrorKind::Interrupted {
+            Ok(())
+        } else {
+            Err(error)
+        }
+    }
+
+    /// Other Unix systems have no wait on an exit: they sleep.
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    fn watch(_child: &Child) -> Option<Inner> {
+        None
+    }
+
     pub fn wait(
         child: &mut Child,
         group: &Group,
         start: Instant,
         limit: Option<Duration>,
         interrupted: &AtomicBool,
+        pace: Pace,
         each_poll: &mut dyn FnMut(),
     ) -> io::Result<Waited> {
         let (mut timed_out, mut was_interrupted) = (false, false);
+        let mut exit = ExitWait::new(child, pace.on_exit);
         loop {
             each_poll();
+            exit.wait(pace.poll)?;
+            // Read as the wait wakes, before the child is reaped and its memory read.
+            let elapsed = start.elapsed();
             if let Some(ended) = try_reap(child, false)? {
                 return Ok(Waited {
                     status: ended.status,
+                    elapsed,
                     peak_memory: ended.peak_memory,
                     timed_out,
                     interrupted: was_interrupted,
@@ -757,7 +958,6 @@ mod platform {
                     timed_out = true;
                 }
             }
-            thread::sleep(POLL);
         }
     }
 
@@ -810,7 +1010,7 @@ mod platform {
     use std::time::{Duration, Instant};
 
     use sequester::Reading;
-    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, WAIT_FAILED};
     use windows_sys::Win32::System::JobObjects::{
         AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicProcessIdList,
         JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject,
@@ -821,10 +1021,10 @@ mod platform {
         GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
     };
     use windows_sys::Win32::System::Threading::{
-        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_VM_READ,
+        OpenProcess, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_VM_READ,
     };
 
-    use super::{Ended, GroupPeaks, Waited, POLL};
+    use super::{Ended, GroupPeaks, Pace, Waited};
 
     /// The largest number of processes of a job that are read at a stop.
     const MAX_MEMBERS: usize = 4096;
@@ -976,20 +1176,61 @@ mod platform {
         }
     }
 
+    /// A wait for a child's exit (ADR 0005): it wakes as soon as the child ends, or after its
+    /// timeout. A test can turn it off, and the wait then only sleeps for the timeout.
+    pub struct ExitWait {
+        on_exit: bool,
+        handle: HANDLE,
+    }
+
+    impl ExitWait {
+        /// Sets up the wait for `child`.
+        pub fn new(child: &Child, on_exit: bool) -> ExitWait {
+            ExitWait {
+                on_exit,
+                handle: child.as_raw_handle(),
+            }
+        }
+
+        /// Waits for the child to end, for at most `timeout`. Whether it ended is for the caller
+        /// to see.
+        pub fn wait(&mut self, timeout: Duration) -> io::Result<()> {
+            if !self.on_exit {
+                thread::sleep(timeout);
+                return Ok(());
+            }
+            // Rounded up, so a short timeout does not become a busy loop.
+            let millis = u32::try_from(timeout.as_nanos().div_ceil(1_000_000)).unwrap_or(u32::MAX);
+            // SAFETY: the handle belongs to our child, and stays open while `child` lives, which
+            // outlives this wait.
+            let waited = unsafe { WaitForSingleObject(self.handle, millis) };
+            if waited == WAIT_FAILED {
+                return Err(io::Error::last_os_error());
+            }
+            Ok(())
+        }
+    }
+
     pub fn wait(
         child: &mut Child,
         group: &Group,
         start: Instant,
         limit: Option<Duration>,
         interrupted: &AtomicBool,
+        pace: Pace,
         each_poll: &mut dyn FnMut(),
     ) -> io::Result<Waited> {
         let (mut timed_out, mut was_interrupted) = (false, false);
+        let mut exit = ExitWait::new(child, pace.on_exit);
         loop {
             each_poll();
+            exit.wait(pace.poll)?;
+            // Read as the wait wakes, before the child is reaped and its memory read.
+            let elapsed = start.elapsed();
             if let Some(ended) = try_reap(child, false)? {
                 return Ok(Waited {
                     status: ended.status,
+                    elapsed,
                     peak_memory: ended.peak_memory,
                     timed_out,
                     interrupted: was_interrupted,
@@ -1004,7 +1245,6 @@ mod platform {
                     timed_out = true;
                 }
             }
-            thread::sleep(POLL);
         }
     }
 

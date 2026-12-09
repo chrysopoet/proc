@@ -8,6 +8,7 @@ The adapter of the [`sequester`](../sequester/README.md) `Program` port on this 
 - **Output goes to files, never to pipes.** A process left holding one cannot hold the caller. A streamed command writes to a named, owner-only temporary file, which sequester reads through a handle of its own at each poll (every 5 ms) and once after the command ends, and removes ([ADR 0002](../../docs/adr/0002-the-supervisor-as-it-comes.md)).
 - **Every program has its own process group** (a job object on Windows). When a command ends, what it left running is stopped. A time limit, a stop or an interruption stops the whole group.
 - **A stop** sends SIGTERM to the group; when its first process has ended, or after the start's grace time (5 s by default), what remains gets SIGKILL. Windows ends the job at once.
+- **A command's end is seen when it happens.** The wait sleeps on the child's exit (`kqueue` on macOS, a `pidfd` on Linux 5.3 or later, the process handle on Windows) with a timeout of 5 ms, the period of handing streamed output and of the limit and interruption checks. `Execution::elapsed` is read as the wait wakes. Where the system cannot wait on an exit, the wait polls every 5 ms, and the time is as coarse ([ADR 0005](../../docs/adr/0005-a-command-ends-when-it-ends.md), [ADR 0006](../../docs/adr/0006-the-criteria-of-0005-relative-to-the-start-up-floor.md)). The time includes starting the program, which costs about 3 ms on a Mac.
 - **An interruption:** `System::new(flag)` takes a flag the caller sets on Ctrl-C. The wait ends, the group is stopped, and the call returns `Error::Interrupted`.
 
 ## Memory
@@ -23,7 +24,7 @@ The first three figures are of the program's own process only. The group's figur
 
 ## Test
 
-`tests/system.rs` runs the contract of [`sequester-testkit`](../sequester-testkit/README.md) against `System`, then what only real processes show: process groups, memory, escalation to SIGKILL, interruption, the folder and the environment. Those run on Unix; the footprint tests on macOS only. The Windows code is built and linted, and its tests are not run.
+`tests/system.rs` runs the contract of [`sequester-testkit`](../sequester-testkit/README.md) against `System`, then what only real processes show, such as the wait on an exit, in both its ways (the polling fallback is forced by a test-only switch): process groups, memory, escalation to SIGKILL, interruption, the folder and the environment. Those run on Unix; the footprint tests on macOS only. The Windows code is built and linted, and its tests are not run.
 
 ## Not yet
 
