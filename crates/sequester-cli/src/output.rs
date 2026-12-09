@@ -62,6 +62,7 @@ fn execution_json(execution: &Execution) -> Json {
         "timed_out": execution.timed_out,
         "elapsed_ms": milliseconds(execution.elapsed),
         "peak_memory_bytes": execution.peak_memory,
+        "tree_peak_footprint_bytes": execution.tree_peak_footprint,
     })
 }
 
@@ -206,6 +207,7 @@ mod tests {
             elapsed: Duration::from_millis(1500),
             timed_out,
             peak_memory: 2 << 20,
+            tree_peak_footprint: None,
         }
     }
 

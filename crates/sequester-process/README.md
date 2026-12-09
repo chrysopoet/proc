@@ -20,7 +20,9 @@ The adapter of the [`sequester`](../sequester/README.md) `Program` port on this 
 | A service's lifetime peak footprint, which counts GPU memory | `proc_pid_rusage`, read after it ends and before it is reaped | none | none |
 | A stopped service's group: the sum of each process's lifetime peak, read just before the stop | footprint: `proc_listpgrppids`, then `proc_pid_rusage` | resident: `/proc/*/stat` for the group, then `VmHWM` | working set: the job's process list, then `PeakWorkingSetSize` |
 
-The first three figures are of the program's own process only. The group's figure counts every process of the group that runs when the stop begins, and `group_unread` says how many of them could not be read ([ADR 0002](../../docs/adr/0002-the-supervisor-as-it-comes.md)). A process that ended before the stop, or left the group, is not counted.
+The first three figures are of the program's own process only, except that on macOS the peak memory is the kernel's `ru_maxrss`, which also covers the processes the program waited for ([ADR 0008](../../docs/adr/0008-the-process-tree-footprint-of-a-command-on-macos.md)). The group's figure counts every process of the group that runs when the stop begins, and `group_unread` says how many of them could not be read ([ADR 0002](../../docs/adr/0002-the-supervisor-as-it-comes.md)). A process that ended before the stop, or left the group, is not counted.
+
+A command's `tree_peak_footprint` (macOS only) is sampled every 5 ms in the wait loop: the sum of the footprint of the command's process and of every process below it by parent ID, largest over the samples. It is a lower bound of the tree's peak, and `None` on other systems ([ADR 0008](../../docs/adr/0008-the-process-tree-footprint-of-a-command-on-macos.md)).
 
 ## Test
 

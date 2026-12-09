@@ -8,7 +8,7 @@ The core of sequester: the supervisor's types and ports ([ADR 0002](../../docs/a
 |---|---|
 | `Start` | What to run: a command line with no shell, its folder, its environment (inherited unless cleared), where its output goes, and the grace time of a stop |
 | `Program` | The port: `execute` runs a command to its end, with an optional time limit; `execute_streaming` does the same and hands its standard output to the caller as it is written ([ADR 0002](../../docs/adr/0002-the-supervisor-as-it-comes.md)); `start` starts a service that keeps running |
-| `Execution` | How a command ended: exit code, time, whether the limit was reached, standard output, the tail of standard error, peak memory |
+| `Execution` | How a command ended: exit code, time, whether the limit was reached, standard output, the tail of standard error, peak memory, and on macOS the sampled footprint of its process tree ([ADR 0008](../../docs/adr/0008-the-process-tree-footprint-of-a-command-on-macos.md)) |
 | `Service` | A started service: `state`, `memory` (now), `tail` (of standard error), `stop`, and `pid` while it runs (`None` by default, [ADR 0002](../../docs/adr/0002-the-supervisor-as-it-comes.md)). Dropping it stops it |
 | `Stopped` | What `stop` returns: the peak memory (and on macOS the peak footprint) of the service's own process, and the sum of the peaks of every process of its group, with how many could not be read ([ADR 0002](../../docs/adr/0002-the-supervisor-as-it-comes.md)) |
 | `wait_ready` | Waits until the caller's `Probe` says a service is ready, the service exits, or a limit passes |
