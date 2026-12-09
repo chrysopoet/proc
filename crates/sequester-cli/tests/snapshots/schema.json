@@ -52,20 +52,29 @@
           ]
         },
         "peak_memory_bytes": {
-          "description": "The largest resident memory of the program's own process, in bytes. A process it started is not counted.",
+          "description": "The largest resident memory of the program's own process, in bytes. On macOS it is the largest of the program and the processes it waited for, at their own peaks, as the kernel reports them (ADR 0008).",
           "minimum": 0,
           "type": "integer"
         },
         "timed_out": {
           "description": "Whether the time limit was reached, and the program and everything it started were stopped.",
           "type": "boolean"
+        },
+        "tree_peak_footprint_bytes": {
+          "description": "macOS only: the largest, over samples taken every 5 ms while the program ran, of the physical footprint of the program's process and of every process below it by parent id, in bytes. A lower bound (ADR 0008); null on other systems.",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       },
       "required": [
         "exit_code",
         "timed_out",
         "elapsed_ms",
-        "peak_memory_bytes"
+        "peak_memory_bytes",
+        "tree_peak_footprint_bytes"
       ],
       "type": "object"
     },

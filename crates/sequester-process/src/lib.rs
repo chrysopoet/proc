@@ -237,6 +237,9 @@ impl System {
         let (mut command, mut outputs) = command(start, kind)?;
         let began = Instant::now();
         let (mut child, group) = platform::spawn(&mut command).map_err(Error::not_started)?;
+        let root = child.id();
+        // The largest footprint of the command's process tree at a sample (ADR 0008).
+        let mut tree_peak: Option<u64> = None;
         // A read that fails stops the handing; its error is returned once the command has ended.
         let mut handed: io::Result<()> = Ok(());
         let mut reading = outputs
@@ -247,6 +250,9 @@ impl System {
         let mut each_poll = || {
             if let (Some((reader, stdout)), Ok(())) = (&mut reading, &handed) {
                 handed = hand(reader, *stdout);
+            }
+            if let Some(sum) = platform::tree_footprint(root) {
+                tree_peak = Some(tree_peak.map_or(sum, |peak| peak.max(sum)));
             }
         };
         let waited = platform::wait(
@@ -286,6 +292,7 @@ impl System {
             elapsed: waited.elapsed,
             timed_out: waited.timed_out,
             peak_memory: waited.peak_memory,
+            tree_peak_footprint: tree_peak,
         })
     }
 }
@@ -603,6 +610,62 @@ mod platform {
             return Err(io::Error::last_os_error());
         }
         Ok(usage)
+    }
+
+    /// The most processes one sample walks, so a sample has a bound however many there are (ADR 0008).
+    #[cfg(target_os = "macos")]
+    const TREE_LIMIT: usize = 4096;
+
+    /// The physical footprint now of `root` and of every process below it by parent id, summed
+    /// (ADR 0008). `None` when `root` cannot be read; a descendant that cannot be read is left out.
+    #[cfg(target_os = "macos")]
+    pub fn tree_footprint(root: u32) -> Option<u64> {
+        let root = libc::pid_t::try_from(root).ok()?;
+        let mut sum = rusage(root).ok()?.ri_phys_footprint;
+        let mut queue = children_of(root);
+        let mut next = 0;
+        while next < queue.len() && next < TREE_LIMIT {
+            let pid = queue[next];
+            next += 1;
+            if let Ok(usage) = rusage(pid) {
+                sum = sum.saturating_add(usage.ri_phys_footprint);
+            }
+            queue.extend(children_of(pid));
+        }
+        Some(sum)
+    }
+
+    /// The ids of the processes whose parent is `pid` now. A list that cannot be read is empty.
+    #[cfg(target_os = "macos")]
+    fn children_of(pid: libc::pid_t) -> Vec<libc::pid_t> {
+        let mut capacity = 16usize;
+        loop {
+            let mut pids = vec![0 as libc::pid_t; capacity];
+            let Ok(bytes) = libc::c_int::try_from(capacity * std::mem::size_of::<libc::pid_t>())
+            else {
+                return Vec::new();
+            };
+            // SAFETY: `pids` is valid for writes of `bytes` bytes for the call, which writes at
+            // most that many. Like `proc_listpgrppids`, it returns the number of ids, not of bytes
+            // (checked on macOS 27.2.1, ADR 0008).
+            let written = unsafe { libc::proc_listchildpids(pid, pids.as_mut_ptr().cast(), bytes) };
+            let Ok(written) = usize::try_from(written) else {
+                return Vec::new();
+            };
+            // A full buffer may have cut the list short: ask again with a larger one, up to the bound.
+            if written < capacity || capacity >= TREE_LIMIT {
+                pids.truncate(written.min(capacity));
+                pids.retain(|&child| child > 0);
+                return pids;
+            }
+            capacity *= 4;
+        }
+    }
+
+    /// Other systems have no tree footprint: the group figures of ADR 0002 are what they keep.
+    #[cfg(not(target_os = "macos"))]
+    pub fn tree_footprint(_root: u32) -> Option<u64> {
+        None
     }
 
     /// The memory of a running child now: on macOS its resident size and physical footprint.
@@ -1001,6 +1064,11 @@ mod platform {
 
 #[cfg(windows)]
 mod platform {
+    /// Windows keeps no tree footprint (ADR 0008).
+    pub fn tree_footprint(_root: u32) -> Option<u64> {
+        None
+    }
+
     use std::ffi::c_void;
     use std::io;
     use std::os::windows::io::AsRawHandle;

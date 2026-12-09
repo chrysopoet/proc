@@ -86,6 +86,7 @@ impl Program for Fake {
             elapsed: Duration::ZERO,
             timed_out: false,
             peak_memory: FAKE_MEMORY,
+            tree_peak_footprint: None,
         };
         let program = start.program().as_os_str();
         if program == OsStr::new("exit") {

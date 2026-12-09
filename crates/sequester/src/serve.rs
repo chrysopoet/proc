@@ -281,6 +281,7 @@ mod tests {
                 elapsed: Duration::ZERO,
                 timed_out: false,
                 peak_memory: 1,
+                tree_peak_footprint: None,
             })
         }
         fn start(&self, _: &Start) -> Result<Box<dyn Service>, Error> {
