@@ -23,7 +23,7 @@ A time limit or a non-zero exit is not an error: it is part of the `Execution`. 
 
 | Stream | Default | Other |
 |---|---|---|
-| Standard output | `Stdout::Keep`: to a file, read when a command ends, or as it is written with `execute_streaming`; a service's is discarded | `Stdout::Inherit`: to the caller's |
+| Standard output | `Stdout::Keep`: to a file, read when a command ends, or as it is written with `execute_streaming`; a service's is discarded | `Stdout::Inherit`: to the caller's; `Stdout::Discard`: to the null device, nothing kept ([ADR 0004](../../docs/adr/0004-standard-output-discarded.md)) |
 | Standard error | `Stderr::Inherit`: to the caller's | `Stderr::Tail`: to a file, of which the last `TAIL_BYTES` (64 KiB) are read. `Stderr::Append(path)`: to the end of the caller's file as it is written, its tail read the same way ([ADR 0002](../../docs/adr/0002-the-supervisor-as-it-comes.md)) |
 
 ## Example

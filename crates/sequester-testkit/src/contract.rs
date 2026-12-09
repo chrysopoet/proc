@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use sequester::{
     serve, serve_while, wait_ready, End, Error, NotReady, NotStarted, Program, Readiness, Served,
-    ServedWhile, ServiceState, Start, Stderr, Watch,
+    ServedWhile, ServiceState, Start, Stderr, Stdout, Watch,
 };
 
 /// How to make, for one implementation of [`Program`], each kind of program the cases need.
@@ -48,6 +48,16 @@ macro_rules! contract {
             #[test]
             fn a_command_reports_its_exit_code_and_its_output() {
                 $crate::contract::a_command_reports_its_exit_code_and_its_output(&subject());
+            }
+            #[test]
+            fn a_command_whose_output_is_discarded_keeps_none() {
+                $crate::contract::a_command_whose_output_is_discarded_keeps_none(&subject());
+            }
+            #[test]
+            fn a_streamed_command_whose_output_is_discarded_hands_nothing() {
+                $crate::contract::a_streamed_command_whose_output_is_discarded_hands_nothing(
+                    &subject(),
+                );
             }
             #[test]
             fn a_command_keeps_the_tail_of_its_standard_error() {
@@ -188,6 +198,28 @@ pub fn a_command_reports_its_exit_code_and_its_output(subject: &dyn Subject) {
         execution.stderr_tail.is_empty(),
         "standard error is not kept unless asked"
     );
+}
+
+/// A command whose standard output is discarded keeps none of it, and still reports its exit code
+/// and its peak memory (ADR 0004).
+pub fn a_command_whose_output_is_discarded_keeps_none(subject: &dyn Subject) {
+    let start = subject.exits(3, "hello", "oops").stdout(Stdout::Discard);
+    let execution = program(subject).execute(&start, None).expect("it starts");
+    assert_eq!(execution.code, Some(3));
+    assert!(execution.stdout.is_empty(), "{execution:?}");
+    assert!(execution.peak_memory > 0, "{execution:?}");
+}
+
+/// A streamed command whose standard output is discarded hands the caller nothing (ADR 0004).
+pub fn a_streamed_command_whose_output_is_discarded_hands_nothing(subject: &dyn Subject) {
+    let mut handed = Vec::new();
+    let start = subject.exits(0, "hello", "oops").stdout(Stdout::Discard);
+    let execution = program(subject)
+        .execute_streaming(&start, None, &mut |bytes| handed.extend_from_slice(bytes))
+        .expect("it starts");
+    assert_eq!(execution.code, Some(0));
+    assert!(handed.is_empty(), "{handed:?}");
+    assert!(execution.stdout.is_empty(), "{execution:?}");
 }
 
 /// A command whose standard error is kept gives its tail.
