@@ -2,14 +2,14 @@
 number: 0008
 title: "The process-tree footprint of a command on macOS"
 type: piece
-status: Proposed
+status: Approved
 date: 2026-12-09
 amends: [0001]
 needs: [0001, 0002]
 ---
 # ADR 0008: The process-tree footprint of a command on macOS
 
-Proposed on 2026-12-09. It amends [ADR 0001](0001-sequester-product.md) in one statement: on macOS, a command's `peak_memory` includes the processes below it, so the sentence that says it does not is wrong there. The rest of ADR 0001 stands.
+Proposed on 2026-12-09 and approved by the owner on 2026-12-09. It amends [ADR 0001](0001-sequester-product.md) in one statement: on macOS, a command's `peak_memory` includes the processes below it, so the sentence that says it does not is wrong there. The rest of ADR 0001 stands.
 
 ## Context
 
