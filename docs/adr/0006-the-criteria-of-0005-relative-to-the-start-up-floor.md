@@ -2,7 +2,7 @@
 number: 0006
 title: "The measured criteria of ADR 0005, relative to the start-up floor"
 type: piece
-status: Proposed
+status: Approved
 date: 2026-12-09
 amends: [0005]
 needs: [0005]
