@@ -22,6 +22,8 @@ pub enum Stdout {
     Keep,
     /// To the caller's standard output, as it is written.
     Inherit,
+    /// To the system's null device: nothing is kept or handed on (ADR 0004).
+    Discard,
 }
 
 /// Where a program's standard error goes.
@@ -201,6 +203,14 @@ mod tests {
         assert_eq!(start.grace_time(), DEFAULT_GRACE);
         assert!(!start.clears_env());
         assert!(start.working_dir().is_none());
+    }
+
+    #[test]
+    fn a_start_keeps_discard_once_set() {
+        assert_eq!(
+            Start::new("x").stdout(Stdout::Discard).stdout_to(),
+            Stdout::Discard
+        );
     }
 
     #[test]

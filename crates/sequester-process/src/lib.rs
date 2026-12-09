@@ -85,6 +85,10 @@ fn command(start: &Start, kind: Kind) -> Result<(Command, Outputs), Error> {
             command.stdout(Stdio::inherit());
             None
         }
+        (Stdout::Discard, _) => {
+            command.stdout(Stdio::null());
+            None
+        }
         (Stdout::Keep, Kind::Service) => {
             command.stdout(Stdio::null());
             None
