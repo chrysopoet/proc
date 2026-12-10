@@ -1,38 +1,62 @@
 # sequester
 
-Supervisor. Keeps watch over a program while it runs: starts it, waits until it is ready, stops it and everything it started at a time limit, and reports how it ended, how long it took and its peak memory.
+sequester runs a program and keeps watch over it. It starts the program, waits until a server is ready, and stops it and everything it started at a time limit, then reports how it ended, how long it took and its peak memory.
 
-Part of the [chrysopoet](https://github.com/chrysopoet) family. Stage: incubating ([ADR 0001](docs/adr/0001-sequester-product.md)).
+Part of the [chrysopoet](https://github.com/chrysopoet) family. Stage: incubating (the interface may still change).
 
-## Golden path
+## Why sequester
 
-```sh
-sequester run --timeout 10s -- sh -c 'echo hello'      # its output, then the report on standard error
-sequester run --json --timeout 1s -- sleep 5           # stopped at its limit: "timed_out": true
-```
+- **It stops everything a program started.** When the program ends or reaches its time limit, every process it started is stopped with it.
+- **It runs a program with a time limit and reports the result.** The report gives how the program ended, how long it took and its peak memory.
+- **It waits for a server to be ready.** Readiness is checked over TCP or plain HTTP, and a command can run against the server until it ends.
+- **It can be used from a script or as a library.** Its results can be printed as JSON, and other programs can use its libraries with no command involved.
 
-A server is watched with `run --ready tcp:PORT`, and kept for as long as a command runs with `with`: see `sequester --help`. `sequester schema` prints the shape of every `--json` output and every error code. Another product uses the libraries, not the command: see [`sequester-consumer`](crates/sequester-consumer/README.md).
+### How it works
 
-## Parts
+A program is started directly, with its arguments and no shell, in a process group of its own on macOS and Linux, or a job object on Windows. Its output goes to files, not pipes, so a process left holding one cannot block the caller. The [process adapter](crates/sequester-process/README.md) does this on the machine.
 
-| Component | Is |
-|---|---|
-| [`sequester`](crates/sequester/README.md) | The core: what to run, the `Program` port, waiting until a service is ready, serving, the errors |
-| [`sequester-process`](crates/sequester-process/README.md) | The adapter that starts, watches and stops programs on this machine |
-| [`sequester-probe`](crates/sequester-probe/README.md) | The probes of the command: a TCP connection, or a plain HTTP GET |
-| [`sequester-testkit`](crates/sequester-testkit/README.md) | A fake program that fails on demand, and the contract every `Program` passes |
-| [`sequester-cli`](crates/sequester-cli/README.md) | The `sequester` command |
-| [`sequester-consumer`](crates/sequester-consumer/README.md) | A test of using sequester as another product would |
+The core says what to run and how a wait ends, and knows no system, so a test can replace the program with a [fake that fails on demand](crates/sequester-testkit/README.md). Readiness is checked by a [probe](crates/sequester-probe/README.md) that the caller chooses, with TCP and plain HTTP built in. The [core](crates/sequester/README.md) has the types and the errors.
 
-## Decisions
+## Quick start
 
-The design is recorded in [`docs/adr/`](docs/adr/). Start with [ADR 0001](docs/adr/0001-sequester-product.md).
+### Install
 
-## Build and test
+You need the Rust toolchain, version 1.89 or later. Works on macOS, Linux and Windows; macOS is the one verified in behaviour.
 
 ```sh
+git clone https://github.com/chrysopoet/sequester
+cd sequester
 cargo install --path crates/sequester-cli    # puts `sequester` on your PATH
-cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
 ```
 
-Every test needs only the machine, and none needs a model or the internet.
+### Use
+
+Run a program with a time limit, then one that is stopped at its limit.
+
+```sh
+sequester run --timeout 10s -- sh -c 'echo hello'
+sequester run --json --timeout 1s -- sleep 5
+```
+
+```text
+hello
+sequester: exit code 0, 0.012 s, peak memory 2.4 MiB
+sequester: stopped at its time limit of 1.000 s, 1.001 s, peak memory 1.1 MiB
+{
+  "elapsed_ms": 1001.391167,
+  "exit_code": null,
+  "peak_memory_bytes": 1146880,
+  "timed_out": true,
+  "tree_peak_footprint_bytes": 1163504
+}
+```
+
+A server is watched with `run --ready`, and kept for as long as a command runs with `with`. `sequester --help` shows both.
+
+## Explore further
+
+- **Commands and formats:** `sequester --help` lists the commands, and `sequester schema` prints every `--json` output and every error code.
+- **Decisions:** the design is in [`docs/adr/`](docs/adr/), starting with [ADR 0001](docs/adr/0001-sequester-product.md).
+- **Parts:** each crate in [`crates/`](crates/) has its own README: [`sequester`](crates/sequester/README.md), [`sequester-process`](crates/sequester-process/README.md), [`sequester-probe`](crates/sequester-probe/README.md), [`sequester-testkit`](crates/sequester-testkit/README.md), [`sequester-cli`](crates/sequester-cli/README.md), [`sequester-consumer`](crates/sequester-consumer/README.md).
+
+## License

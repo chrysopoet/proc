@@ -26,4 +26,4 @@ The `sequester` command. It parses arguments, calls the library crates and print
 
 ## Tests
 
-`tests/cli.rs` runs the command end to end and checks every `--json` output and error against the schema, whose whole document is a snapshot (`UPDATE_SNAPSHOTS=1` writes it). `tests/properties.rs` checks that the schema's probe pattern and the parser agree. `tests/architecture.rs` checks the dependencies between the crates, and `tests/documentation.rs` runs the golden path of the main README.
+`tests/cli.rs` runs the command end to end and checks every `--json` output and error against the schema, whose whole document is a snapshot (`UPDATE_SNAPSHOTS=1` writes it). `tests/properties.rs` checks that the schema's probe pattern and the parser agree. `tests/architecture.rs` checks the dependencies between the crates, and `tests/documentation.rs` runs the Use example of the main README.
