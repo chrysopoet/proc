@@ -1,13 +1,13 @@
 ---
 number: 0005
-title: "A command's end is seen when it happens, not at the next poll"
+title: "A command's end is seen when it happens"
 type: piece
 status: Approved
 date: 2026-12-09
 amends: []
 needs: [0002]
 ---
-# ADR 0005: A command's end is seen when it happens, not at the next poll
+# ADR 0005: A command's end is seen when it happens
 
 Proposed on 2026-12-09.
 
@@ -77,7 +77,3 @@ The checks also do other work, which needs a period but not this one:
 - **Spinning on `wait4` with `WNOHANG`.** No steps, but a whole core is busy for the length of every command. Rejected.
 - **A blocking `wait4` on a thread of its own.** Portable on Unix, but the limit and an interruption must then signal that thread. Windows still needs its own wait, and the end is still timed by a second thread. Rejected for the per-system waits, which wake the loop itself.
 - **Timing in the caller.** The caller does not see the end before sequester does. Rejected.
-
-## Open questions
-
-None.

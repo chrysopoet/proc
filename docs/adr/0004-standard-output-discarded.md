@@ -45,7 +45,3 @@ A caller that only wants a command's time, exit code and peak memory has no thir
 
 - **The caller reads `Keep` and drops the bytes.** The output is still read into memory at the end. Rejected.
 - **`Stdout::Inherit`, with the caller sending its own output to `/dev/null`.** That changes the caller's output for everything else too. Rejected.
-
-## Open questions
-
-None.
