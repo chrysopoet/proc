@@ -1,13 +1,13 @@
 ---
 number: 0001
-title: "sequester: the process supervisor as a product of its own"
+title: "sequester: the process supervisor as its own product"
 type: decision
 status: Approved
 date: 2026-12-07
 amends: []
 needs: []
 ---
-# ADR 0001: sequester: the process supervisor as a product of its own
+# ADR 0001: sequester: the process supervisor as its own product
 
 ## Context
 

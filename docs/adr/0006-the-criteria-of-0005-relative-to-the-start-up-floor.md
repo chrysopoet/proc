@@ -1,13 +1,13 @@
 ---
 number: 0006
-title: "The measured criteria of ADR 0005, relative to the start-up floor"
+title: "ADR 0005's measured criteria, relative to the floor"
 type: piece
 status: Approved
 date: 2026-12-09
 amends: [0005]
 needs: [0005]
 ---
-# ADR 0006: The measured criteria of ADR 0005, relative to the start-up floor
+# ADR 0006: ADR 0005's measured criteria, relative to the floor
 
 Proposed on 2026-12-09.
 
@@ -42,7 +42,3 @@ The steps of about 6 ms are gone, and the largest run of `true` is 4.5 ms. A sec
 
 - **Start the clock after `spawn`.** It would meet the absolute figures, but it changes what `elapsed` means and hides a real cost from the caller. Rejected.
 - **Keep the absolute criteria.** The machine rules them out. Rejected.
-
-## Open questions
-
-None.

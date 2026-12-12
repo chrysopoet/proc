@@ -1,13 +1,13 @@
 ---
 number: 0007
-title: "Criteria for ADR 0005 that tell a step from the spread of the floor"
+title: "Criteria telling a step from the floor's spread"
 type: piece
 status: Approved
 date: 2026-12-09
 amends: [0006]
 needs: [0005, 0006]
 ---
-# ADR 0007: Criteria for ADR 0005 that tell a step from the spread of the floor
+# ADR 0007: Criteria telling a step from the floor's spread
 
 Proposed on 2026-12-09.
 
@@ -62,7 +62,3 @@ The clock is not moved, as ADR 0006 decided.
 - **A share of runs above a limit, such as "at most 5 of 100 runs of `true` more than 2 ms above `echo`."** This fits the spread better than the largest run. But `ledgerbook summary` prints no shares or percentiles, so the figure would be counted outside ledgerbook. Rejected for now. It becomes the better candidate if ledgerbook learns to print one.
 - **Read the step itself, as a gap in the runs of `true`.** This is the most direct test, but no ledgerbook output shows a gap. Rejected for the same reason.
 - **Drop criterion 3.** It does not detect the step. But it is the only one that would catch a wait that adds time to a command that is not short. Kept, with its role stated.
-
-## Open questions
-
-- Which set the owner approves: the two limits above, other limits, or a share of runs once ledgerbook can print one.

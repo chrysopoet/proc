@@ -1,13 +1,13 @@
 ---
 number: 0002
-title: "The supervisor as it comes from ampoule: its rules, now sequester's own"
+title: "The supervisor from ampoule, now sequester's own"
 type: decision
 status: Approved
 date: 2026-12-07
 amends: []
 needs: [0001]
 ---
-# ADR 0002: The supervisor as it comes from ampoule: its rules, now sequester's own
+# ADR 0002: The supervisor from ampoule, now sequester's own
 
 ## Context
 

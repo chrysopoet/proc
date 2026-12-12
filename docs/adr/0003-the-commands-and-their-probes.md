@@ -1,13 +1,13 @@
 ---
 number: 0003
-title: "The commands run, run --ready and with, serving in the library, and the probes as built"
+title: "Commands, their probes, and the library as built"
 type: piece
 status: Approved
 date: 2026-12-07
 amends: [0001]
 needs: [0001, 0002]
 ---
-# ADR 0003: The commands run, run --ready and with, serving in the library, and the probes as built
+# ADR 0003: Commands, their probes, and the library as built
 
 ## Context
 
