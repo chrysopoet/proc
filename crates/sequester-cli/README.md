@@ -1,6 +1,6 @@
 # sequester-cli
 
-The `sequester` command. It parses arguments, calls the library crates and prints the answer; every decision is theirs ([ADR 0003](../../docs/adr/0003-the-commands-and-their-probes.md)). It follows the project's command-line rules: `--json`, one-line errors with a stable code, `schema`.
+The `sequester` command. It parses arguments, calls the library crates and prints the answer; every decision is theirs ([ADR 0003](../../docs/adr/3-interfaces/v2mr-the-commands-and-their-probes.md)). It follows the project's command-line rules: `--json`, one-line errors with a stable code, `schema`.
 
 ## Commands
 

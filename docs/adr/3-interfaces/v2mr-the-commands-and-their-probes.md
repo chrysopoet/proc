@@ -1,17 +1,16 @@
----
-number: 0003
-title: "Commands, their probes, and the library as built"
-type: piece
-status: Approved
-date: 2026-12-07
-amends: [0001]
-needs: [0001, 0002]
----
-# ADR 0003: Commands, their probes, and the library as built
++++
+id = "v2mr"
+title = "Commands, their probes, and the library as built"
+date = 2026-12-07
+needs = ["s4fz", "k6dh"]
+amends = ["s4fz"]
+supersedes = []
++++
+# ADR v2mr: Commands, their probes, and the library as built
 
 ## Context
 
-[ADR 0001](0001-sequester-product.md) chose two commands, `run [--ready PROBE]` and `with --ready PROBE -- SERVER -- COMMAND`, and two probes, TCP and plain HTTP, with no dependency. Building them left a few things to settle: where the logic of watching a server lives, what each command prints, which exit codes it uses, what Ctrl-C does to a server that is being watched, and the exact text a probe accepts, so that its schema can match its parser.
+[ADR s4fz](../1-product/s4fz-sequester-product.md) chose two commands, `run [--ready PROBE]` and `with --ready PROBE -- SERVER -- COMMAND`, and two probes, TCP and plain HTTP, with no dependency. Building them left a few things to settle: where the logic of watching a server lives, what each command prints, which exit codes it uses, what Ctrl-C does to a server that is being watched, and the exact text a probe accepts, so that its schema can match its parser.
 
 ## Decision
 
