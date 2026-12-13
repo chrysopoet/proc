@@ -1,22 +1,14 @@
-+++
-id = "g3jt"
-title = "The process-tree footprint of a command on macOS"
-date = 2026-12-09
-needs = ["s4fz", "k6dh"]
-amends = ["s4fz"]
-supersedes = []
-+++
 # ADR g3jt: The process-tree footprint of a command on macOS
 
-Proposed on 2026-12-09 and approved by the owner on 2026-12-09. It amends [ADR s4fz](../1-product/s4fz-sequester-product.md) in one statement: on macOS, a command's `peak_memory` includes the processes below it, so the sentence that says it does not is wrong there. The rest of ADR s4fz stands.
+Proposed on 2026-12-09 and approved by the owner on 2026-12-09. It amends [ADR s4fz](2026-12-07-145946-s4fz-sequester-product.md) in one statement: on macOS, a command's `peak_memory` includes the processes below it, so the sentence that says it does not is wrong there. The rest of ADR s4fz stands.
 
 ## Context
 
-[ADR k6dh](../2-design/k6dh-the-supervisor-as-it-comes.md) gives a service's group the sum of its processes' peak footprints on macOS, and [ADR s4fz](../1-product/s4fz-sequester-product.md) says a process that leaves its group is neither stopped nor counted there, to be solved when a product needs it.
+[ADR k6dh](2026-12-07-215625-k6dh-the-supervisor-as-it-comes.md) gives a service's group the sum of its processes' peak footprints on macOS, and [ADR s4fz](2026-12-07-145946-s4fz-sequester-product.md) says a process that leaves its group is neither stopped nor counted there, to be solved when a product needs it.
 
 A product now needs it. A measurement of a sandbox that runs a microVM must include the VM's own process, `ampoule-krun-runner`. Probed on 2026-12-09 on macOS 27.2.1 during a run of `ampoule vm run`: the runner is a child of `ampoule`, and it has its own process group, not the one `ampoule` was started in. A group sum therefore misses the VM. A command also has no group figure at all: `Execution` carries only the command's own `peak_memory`, which is resident memory of its first process.
 
-Found while testing this decision, on 2026-12-09: on macOS a command's `peak_memory` is the `ru_maxrss` that `wait4` returns, and the kernel reports there the largest of the process and the processes it waited for. A shell that started a `perl` holding 200 MiB reported 423 MB for both, as `/usr/bin/time -l` does. So on macOS `peak_memory` already includes the processes below the command, and [ADR s4fz](../1-product/s4fz-sequester-product.md)'s "a process it started is not counted" does not hold there. Its figure is the largest of one process or its descendants at their own peaks, not a sum and not a sample of the tree. Products that recorded it on macOS (ledgerbook's `peak_memory`) need the difference stated.
+Found while testing this decision, on 2026-12-09: on macOS a command's `peak_memory` is the `ru_maxrss` that `wait4` returns, and the kernel reports there the largest of the process and the processes it waited for. A shell that started a `perl` holding 200 MiB reported 423 MB for both, as `/usr/bin/time -l` does. So on macOS `peak_memory` already includes the processes below the command, and [ADR s4fz](2026-12-07-145946-s4fz-sequester-product.md)'s "a process it started is not counted" does not hold there. Its figure is the largest of one process or its descendants at their own peaks, not a sum and not a sample of the tree. Products that recorded it on macOS (ledgerbook's `peak_memory`) need the difference stated.
 
 ## Decision
 

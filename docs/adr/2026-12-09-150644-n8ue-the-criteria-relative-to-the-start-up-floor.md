@@ -1,18 +1,10 @@
-+++
-id = "n8ue"
-title = "ADR b3wp's measured criteria, relative to the floor"
-date = 2026-12-09
-needs = ["b3wp"]
-amends = ["b3wp"]
-supersedes = []
-+++
 # ADR n8ue: ADR b3wp's measured criteria, relative to the floor
 
 Proposed on 2026-12-09.
 
 ## Context
 
-[ADR b3wp](../2-design/b3wp-a-command-ends-when-it-ends.md) made a command's wait sleep on the child's exit, and set three absolute criteria for its measurement: the median `wall_time` of `true` below 3 ms, no run of `true` at 5 ms or above, and the median of `sleep 0.01` between 10 and 13 ms.
+[ADR b3wp](2026-12-09-150644-b3wp-a-command-ends-when-it-ends.md) made a command's wait sleep on the child's exit, and set three absolute criteria for its measurement: the median `wall_time` of `true` below 3 ms, no run of `true` at 5 ms or above, and the median of `sleep 0.01` between 10 and 13 ms.
 
 It was built and measured with ledgerbook on 2026-12-09 on an Apple M5 Pro, macOS 27.2.1 (20 runs each, interleaved, before and after). Medians in ms:
 

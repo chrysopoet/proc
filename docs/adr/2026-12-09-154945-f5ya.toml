@@ -1,0 +1,3 @@
+area = "quality"
+needs = ["b3wp", "n8ue"]
+amends = ["n8ue"]

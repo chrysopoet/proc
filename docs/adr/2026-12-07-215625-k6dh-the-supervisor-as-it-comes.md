@@ -1,16 +1,8 @@
-+++
-id = "k6dh"
-title = "The supervisor from ampoule, now sequester's own"
-date = 2026-12-07
-needs = ["s4fz"]
-amends = []
-supersedes = []
-+++
 # ADR k6dh: The supervisor from ampoule, now sequester's own
 
 ## Context
 
-[ADR s4fz](../1-product/s4fz-sequester-product.md) moves the supervisor out of ampoule without a redesign. Its rules were decided in ampoule's ADRs: the supervisor's part of 0001, and 0003 (the memory of a service's group), 0047 (a service names its process), 0048 (standard error to the caller's file) and 0061 (standard output as it is written). A product's decisions travel with it, and a reader of sequester should not need another product's repository to learn why its code is as it is. So they are stated here once, as sequester's own. ampoule records, in its own ADR, that these rules left it.
+[ADR s4fz](2026-12-07-145946-s4fz-sequester-product.md) moves the supervisor out of ampoule without a redesign. Its rules were decided in ampoule's ADRs: the supervisor's part of 0001, and 0003 (the memory of a service's group), 0047 (a service names its process), 0048 (standard error to the caller's file) and 0061 (standard output as it is written). A product's decisions travel with it, and a reader of sequester should not need another product's repository to learn why its code is as it is. So they are stated here once, as sequester's own. ampoule records, in its own ADR, that these rules left it.
 
 ## Decision
 

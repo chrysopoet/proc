@@ -1,11 +1,3 @@
-+++
-id = "s4fz"
-title = "sequester: the process supervisor as its own product"
-date = 2026-12-07
-needs = []
-amends = []
-supersedes = []
-+++
 # ADR s4fz: sequester: the process supervisor as its own product
 
 ## Context

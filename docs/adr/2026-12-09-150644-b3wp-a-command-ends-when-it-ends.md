@@ -1,18 +1,10 @@
-+++
-id = "b3wp"
-title = "A command's end is seen when it happens"
-date = 2026-12-09
-needs = ["k6dh"]
-amends = []
-supersedes = []
-+++
 # ADR b3wp: A command's end is seen when it happens
 
 Proposed on 2026-12-09.
 
 ## Context
 
-The process adapter waits for a command like this ([ADR k6dh](k6dh-the-supervisor-as-it-comes.md)): it asks whether the child has ended (`wait4` with `WNOHANG` on Unix, `try_wait` on Windows), and if not, it sleeps 5 ms and asks again. `Execution::elapsed` is taken after that loop returns. So a command's end is seen only at the first check after it. A sleep of 5 ms lasts a little longer on macOS, so the checks fall at about 6, 12, 18 ms.
+The process adapter waits for a command like this ([ADR k6dh](2026-12-07-215625-k6dh-the-supervisor-as-it-comes.md)): it asks whether the child has ended (`wait4` with `WNOHANG` on Unix, `try_wait` on Windows), and if not, it sleeps 5 ms and asks again. `Execution::elapsed` is taken after that loop returns. So a command's end is seen only at the first check after it. A sleep of 5 ms lasts a little longer on macOS, so the checks fall at about 6, 12, 18 ms.
 
 A caller that times short commands sees the steps. On 2026-12-09 another product timed seven programs of about 1 ms, the system's `true` among them, on an Apple M5 Pro with macOS 27.2.1. Twenty runs each, interleaved:
 

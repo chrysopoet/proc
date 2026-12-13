@@ -58,7 +58,7 @@ A server is watched with `run --ready`, and kept for as long as a command runs w
 ## Explore further
 
 - **Commands and formats:** `sequester --help` lists the commands, and `sequester schema` prints every `--json` output and every error code.
-- **Decisions:** the design is in [`docs/adr/`](docs/adr/), starting with [ADR s4fz](docs/adr/1-product/s4fz-sequester-product.md).
+- **Decisions:** the design is in [`docs/adr/`](docs/adr/), starting with [ADR s4fz](docs/adr/2026-12-07-145946-s4fz-sequester-product.md).
 - **Parts:** each crate in [`crates/`](crates/) has its own README: [`sequester`](crates/sequester/README.md), [`sequester-process`](crates/sequester-process/README.md), [`sequester-probe`](crates/sequester-probe/README.md), [`sequester-testkit`](crates/sequester-testkit/README.md), [`sequester-cli`](crates/sequester-cli/README.md), [`sequester-consumer`](crates/sequester-consumer/README.md).
 
 ## License

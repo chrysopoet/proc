@@ -1,18 +1,10 @@
-+++
-id = "f5ya"
-title = "Criteria telling a step from the floor's spread"
-date = 2026-12-09
-needs = ["b3wp", "n8ue"]
-amends = ["n8ue"]
-supersedes = []
-+++
 # ADR f5ya: Criteria telling a step from the floor's spread
 
 Proposed on 2026-12-09.
 
 ## Context
 
-[ADR n8ue](n8ue-the-criteria-relative-to-the-start-up-floor.md) judges [ADR b3wp](../2-design/b3wp-a-command-ends-when-it-ends.md) against a floor measured in the same batch. It has three criteria, each with a limit:
+[ADR n8ue](2026-12-09-150644-n8ue-the-criteria-relative-to-the-start-up-floor.md) judges [ADR b3wp](2026-12-09-150644-b3wp-a-command-ends-when-it-ends.md) against a floor measured in the same batch. It has three criteria, each with a limit:
 
 1. the median `wall_time` of `true` is within 0.75 ms of the median of `/bin/echo`;
 2. no run of `true` is more than 2 ms above that median;
