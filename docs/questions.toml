@@ -1,9 +1,2 @@
 # Questions, open and answered. Each question is about one ADR (`adr`) or one plan item (`item`). An answered entry has a date (`answered`) and says where the answer is recorded (`answer_in`).
 
-[[question]]
-id = "Q1"
-adr = "b3wp"
-state = "open"
-text = '''
-**Which set the owner approves:** the limits in ADR b3wp, other limits, or a share of runs once ledgerbook can print one. (From ADR b3wp.)
-'''
