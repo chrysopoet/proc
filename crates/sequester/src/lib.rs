@@ -1,4 +1,4 @@
-//! The core of sequester: the supervisor's types and ports (ADR 0002). A [`Start`] says what to run;
+//! The core of sequester: the supervisor's types and ports (ADR k6dh). A [`Start`] says what to run;
 //! the [`Program`] port runs it, as a command that runs to its end ([`Program::execute`]) or as a
 //! service that keeps running ([`Program::start`]); [`wait_ready`] waits until a service answers a
 //! [`Probe`] the caller gives; [`serve`] and [`serve_while`] wait for a service, watch it and stop
@@ -41,7 +41,7 @@ pub struct Execution {
     pub peak_memory: u64,
     /// macOS only: the largest, over the samples taken while the command ran every 5 ms, of the
     /// physical footprint of the command's process and of every process below it by parent id.
-    /// A lower bound of the tree's peak, as ADR 0008 states; `None` on other systems.
+    /// A lower bound of the tree's peak, as ADR g3jt states; `None` on other systems.
     pub tree_peak_footprint: Option<u64>,
 }
 
@@ -68,7 +68,7 @@ pub struct Reading {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Stopped {
     /// The largest resident memory of the service's own process, from its start until it ended, in
-    /// bytes. On macOS the kernel's figure also covers the processes it waited for (ADR 0008).
+    /// bytes. On macOS the kernel's figure also covers the processes it waited for (ADR g3jt).
     pub peak_memory: u64,
     /// On macOS, the kernel's lifetime peak of the physical footprint of the service's own process,
     /// in bytes, as `/usr/bin/time -l` reports it. It counts the GPU memory the process held, which
@@ -110,7 +110,7 @@ pub trait Service {
 
     /// The process id of the service's own process while it has not been reaped, for a caller that
     /// records it so that it can find the process again, such as one left running when the caller
-    /// died (ADR 0002). `None` once it has ended and been reaped, and from a service that has no
+    /// died (ADR k6dh). `None` once it has ended and been reaped, and from a service that has no
     /// process of the system.
     fn pid(&mut self) -> Option<u32> {
         None
@@ -126,7 +126,7 @@ pub trait Program {
     fn execute(&self, start: &Start, limit: Option<Duration>) -> Result<Execution, Error>;
 
     /// Runs a command as [`Program::execute`] does, and hands what it writes on standard output to
-    /// `stdout` while it runs, in the order written, in pieces of any size (ADR 0002). Every byte
+    /// `stdout` while it runs, in the order written, in pieces of any size (ADR k6dh). Every byte
     /// written before the command ended, was stopped at its limit or was interrupted is handed
     /// before this returns. The execution's `stdout` is empty: its bytes went to `stdout`. Nothing
     /// is handed when the start sends the output to the caller's ([`Stdout::Inherit`]).

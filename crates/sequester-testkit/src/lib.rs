@@ -117,7 +117,7 @@ impl Program for Fake {
         }
     }
 
-    /// As [`Program::execute`], with the output handed to `stdout` (ADR 0002). `talk` hands its text
+    /// As [`Program::execute`], with the output handed to `stdout` (ADR k6dh). `talk` hands its text
     /// before it runs until its limit.
     fn execute_streaming(
         &self,

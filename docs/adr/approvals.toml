@@ -1,9 +1,4 @@
 [[approval]]
-id = "s4fz"
-date = 2026-12-13
-digest = "6b3e49a3a8c6081669a0ed0a7179d2f81c5e980a5d735c438de85e2e5c4868e6"
-
-[[approval]]
 id = "k6dh"
 date = 2026-12-13
 digest = "d8417b037b2aa9aa98bc8bbb1f34f908408bdc72491e98970f7b8a35ebf6cd6f"
@@ -37,3 +32,8 @@ digest = "8deaf84b8183c5b94abb1ab877c3e42b68de1b144b2d40f8d04e04ac5b553702"
 id = "g3jt"
 date = 2026-12-13
 digest = "007e42e56d27b4129ff209dac9b2ae85f1f681b7ac773fee7e78dbdd5f6e1dad"
+
+[[approval]]
+id = "s4fz"
+date = 2026-12-13
+digest = "9082194f216dcb9535161cc392f7aeca1e22e6389d77e250aa82b6756a877285"

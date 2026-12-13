@@ -9,13 +9,13 @@ use std::path::PathBuf;
 /// The sequester crates each crate may depend on in its normal `[dependencies]` section.
 fn allowed(crate_name: &str) -> &'static [&'static str] {
     match crate_name {
-        // ADR 0001: the core depends on nothing.
+        // ADR s4fz: the core depends on nothing.
         "sequester" => &[],
-        // ADR 0001: each adapter knows only the core.
+        // ADR s4fz: each adapter knows only the core.
         "sequester-process" => &["sequester"],
         "sequester-probe" => &["sequester"],
         "sequester-testkit" => &["sequester"],
-        // ADR 0001: the command composes the adapters; it holds no rule of its own.
+        // ADR s4fz: the command composes the adapters; it holds no rule of its own.
         "sequester-cli" => &["sequester", "sequester-probe", "sequester-process"],
         // A stand-in for a product that depends on sequester: its tests do the using.
         "sequester-consumer" => &[],
@@ -98,7 +98,7 @@ fn uses_unsafe(source: &str) -> bool {
         })
 }
 
-/// ADR 0002: only the process adapter has `unsafe` code.
+/// ADR k6dh: only the process adapter has `unsafe` code.
 #[test]
 fn only_the_process_adapter_has_unsafe_code() {
     for entry in fs::read_dir(crates_dir()).expect("read crates/") {

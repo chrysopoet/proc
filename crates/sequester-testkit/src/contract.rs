@@ -152,7 +152,7 @@ fn eventually(mut done: impl FnMut() -> bool) -> bool {
 }
 
 /// A stopped service reports, for its group, at least the memory a child of it held: the footprint
-/// on macOS, resident memory elsewhere (ADR 0003). Its own process holds little, so its own figure
+/// on macOS, resident memory elsewhere (ADR v2mr). Its own process holds little, so its own figure
 /// does not show the child's.
 pub fn a_stopped_service_reports_the_memory_of_its_child(subject: &dyn Subject) {
     const MEGABYTES: u64 = 40;
@@ -201,7 +201,7 @@ pub fn a_command_reports_its_exit_code_and_its_output(subject: &dyn Subject) {
 }
 
 /// A command whose standard output is discarded keeps none of it, and still reports its exit code
-/// and its peak memory (ADR 0004).
+/// and its peak memory (ADR x9tc).
 pub fn a_command_whose_output_is_discarded_keeps_none(subject: &dyn Subject) {
     let start = subject.exits(3, "hello", "oops").stdout(Stdout::Discard);
     let execution = program(subject).execute(&start, None).expect("it starts");
@@ -210,7 +210,7 @@ pub fn a_command_whose_output_is_discarded_keeps_none(subject: &dyn Subject) {
     assert!(execution.peak_memory > 0, "{execution:?}");
 }
 
-/// A streamed command whose standard output is discarded hands the caller nothing (ADR 0004).
+/// A streamed command whose standard output is discarded hands the caller nothing (ADR x9tc).
 pub fn a_streamed_command_whose_output_is_discarded_hands_nothing(subject: &dyn Subject) {
     let mut handed = Vec::new();
     let start = subject.exits(0, "hello", "oops").stdout(Stdout::Discard);
@@ -396,7 +396,7 @@ pub fn an_interruption_stops_a_command(subject: &dyn Subject) {
 }
 
 /// A streamed command hands every byte of its standard output, and the execution keeps none of it
-/// (ADR 0002).
+/// (ADR k6dh).
 pub fn a_streamed_command_hands_all_of_its_output(subject: &dyn Subject) {
     let mut handed = Vec::new();
     let execution = program(subject)
@@ -409,7 +409,7 @@ pub fn a_streamed_command_hands_all_of_its_output(subject: &dyn Subject) {
     assert!(execution.stdout.is_empty(), "{execution:?}");
 }
 
-/// A streamed command that its time limit stops has handed what it wrote before (ADR 0002).
+/// A streamed command that its time limit stops has handed what it wrote before (ADR k6dh).
 pub fn a_streamed_command_stopped_at_its_limit_hands_what_it_wrote(subject: &dyn Subject) {
     let mut handed = Vec::new();
     let execution = program(subject)
@@ -429,7 +429,7 @@ fn served(ready: bool, limit: Duration) -> (impl FnMut(Duration) -> bool, Option
 }
 
 /// A served service that is ready is watched until its limit, then stopped, and what it used is
-/// reported (ADR 0003).
+/// reported (ADR v2mr).
 pub fn a_served_service_is_watched_until_its_limit_and_stopped(subject: &dyn Subject) {
     let (mut probe, limit) = served(true, Duration::from_millis(300));
     let started = Instant::now();
