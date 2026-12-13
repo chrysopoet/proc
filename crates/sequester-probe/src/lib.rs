@@ -1,4 +1,4 @@
-//! The probes of a network service (ADR 0001, ADR 0003): [`NetProbe`], an adapter of sequester's
+//! The probes of a network service (ADR s4fz, ADR v2mr): [`NetProbe`], an adapter of sequester's
 //! `Probe` port that is ready when a TCP connection opens, or when a plain HTTP GET is answered with
 //! a 2xx status. The request is written by hand over a TCP stream, so the crate needs no HTTP
 //! client, and no network or crypto stack comes with it. A caller that needs more gives its own

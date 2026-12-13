@@ -1,4 +1,4 @@
-//! The process adapter of sequester (ADR 0002): [`System`] implements the [`Program`] port on this
+//! The process adapter of sequester (ADR k6dh): [`System`] implements the [`Program`] port on this
 //! machine. Every program is started in its own process group (a job object on Windows), so
 //! everything it starts ends with it, and an interruption or a time limit stops all of it. Output
 //! goes to files, never to pipes, so a process left holding one cannot hold the caller.
@@ -30,12 +30,12 @@ const POLL: Duration = Duration::from_millis(5);
 pub struct System {
     /// Set when the user interrupts (Ctrl-C). Waits end promptly and stop what they wait for.
     interrupted: Arc<AtomicBool>,
-    /// How a command's wait is paced (ADR 0005).
+    /// How a command's wait is paced (ADR b3wp).
     pace: Pace,
 }
 
 /// How a command's wait is paced: the period of its other work, and whether it sleeps on the
-/// child's exit (ADR 0005).
+/// child's exit (ADR b3wp).
 #[derive(Clone, Copy)]
 struct Pace {
     /// The timeout of each wait, and so the period of the other work.
@@ -64,14 +64,14 @@ impl System {
     }
 
     /// For tests: the period of a command's other work, in place of 5 ms. A wait still wakes at a
-    /// command's end, so the period does not delay it (ADR 0005).
+    /// command's end, so the period does not delay it (ADR b3wp).
     #[doc(hidden)]
     pub fn with_poll(mut self, poll: Duration) -> Self {
         self.pace.poll = poll;
         self
     }
 
-    /// For tests: a command's wait polls, as on a system that cannot wait on an exit (ADR 0005).
+    /// For tests: a command's wait polls, as on a system that cannot wait on an exit (ADR b3wp).
     #[doc(hidden)]
     pub fn without_exit_wait(mut self) -> Self {
         self.pace.on_exit = false;
@@ -83,7 +83,7 @@ impl System {
 struct Outputs {
     stdout: Option<File>,
     stderr: Option<File>,
-    /// A streamed command's standard output (ADR 0002): the named file it writes, removed when
+    /// A streamed command's standard output (ADR k6dh): the named file it writes, removed when
     /// dropped, and the handle sequester reads it through, which has a position of its own.
     streamed: Option<(tempfile::NamedTempFile, File)>,
 }
@@ -177,7 +177,7 @@ fn command(start: &Start, kind: Kind) -> Result<(Command, Outputs), Error> {
 }
 
 /// The caller's file at `path`, opened to append to and to read its tail, made owner-only if it is
-/// not there (ADR 0002).
+/// not there (ADR k6dh).
 fn appending(path: &std::path::Path) -> io::Result<File> {
     let mut options = std::fs::OpenOptions::new();
     options.create(true).append(true).read(true);
@@ -218,11 +218,11 @@ fn tail_of(file: &mut File) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-/// Where a streamed command's standard output is handed (ADR 0002).
+/// Where a streamed command's standard output is handed (ADR k6dh).
 type Sink<'a> = &'a mut dyn FnMut(&[u8]);
 
 impl System {
-    /// Runs a command to its end. With `stdout`, its output is handed as it is written (ADR 0002):
+    /// Runs a command to its end. With `stdout`, its output is handed as it is written (ADR k6dh):
     /// at each poll of the wait, and once more after the command has ended.
     fn run(
         &self,
@@ -238,7 +238,7 @@ impl System {
         let began = Instant::now();
         let (mut child, group) = platform::spawn(&mut command).map_err(Error::not_started)?;
         let root = child.id();
-        // The largest footprint of the command's process tree at a sample (ADR 0008).
+        // The largest footprint of the command's process tree at a sample (ADR g3jt).
         let mut tree_peak: Option<u64> = None;
         // A read that fails stops the handing; its error is returned once the command has ended.
         let mut handed: io::Result<()> = Ok(());
@@ -403,7 +403,7 @@ impl Service for Running {
 
 impl Running {
     fn end(&mut self) -> io::Result<Stopped> {
-        // Read before the stop signal, while the group's processes still run (ADR 0002).
+        // Read before the stop signal, while the group's processes still run (ADR k6dh).
         let group = platform::group_peaks(&self.group);
         if self.ended.is_none() {
             self.group.terminate();
@@ -486,7 +486,7 @@ impl Drop for Running {
 }
 
 /// How a command's wait ended: its status, how long it ran, its peak memory in bytes, and why it was
-/// stopped, if it was. The time is read as the wait wakes, before the child is reaped (ADR 0005).
+/// stopped, if it was. The time is read as the wait wakes, before the child is reaped (ADR b3wp).
 struct Waited {
     status: ExitStatus,
     elapsed: Duration,
@@ -612,12 +612,12 @@ mod platform {
         Ok(usage)
     }
 
-    /// The most processes one sample walks, so a sample has a bound however many there are (ADR 0008).
+    /// The most processes one sample walks, so a sample has a bound however many there are (ADR g3jt).
     #[cfg(target_os = "macos")]
     const TREE_LIMIT: usize = 4096;
 
     /// The physical footprint now of `root` and of every process below it by parent id, summed
-    /// (ADR 0008). `None` when `root` cannot be read; a descendant that cannot be read is left out.
+    /// (ADR g3jt). `None` when `root` cannot be read; a descendant that cannot be read is left out.
     #[cfg(target_os = "macos")]
     pub fn tree_footprint(root: u32) -> Option<u64> {
         let root = libc::pid_t::try_from(root).ok()?;
@@ -647,7 +647,7 @@ mod platform {
             };
             // SAFETY: `pids` is valid for writes of `bytes` bytes for the call, which writes at
             // most that many. Like `proc_listpgrppids`, it returns the number of ids, not of bytes
-            // (checked on macOS 27.2.1, ADR 0008).
+            // (checked on macOS 27.2.1, ADR g3jt).
             let written = unsafe { libc::proc_listchildpids(pid, pids.as_mut_ptr().cast(), bytes) };
             let Ok(written) = usize::try_from(written) else {
                 return Vec::new();
@@ -662,7 +662,7 @@ mod platform {
         }
     }
 
-    /// Other systems have no tree footprint: the group figures of ADR 0002 are what they keep.
+    /// Other systems have no tree footprint: the group figures of ADR k6dh are what they keep.
     #[cfg(not(target_os = "macos"))]
     pub fn tree_footprint(_root: u32) -> Option<u64> {
         None
@@ -834,7 +834,7 @@ mod platform {
         }
     }
 
-    /// A wait for a child's exit (ADR 0005): it wakes as soon as the child ends, or after its
+    /// A wait for a child's exit (ADR b3wp): it wakes as soon as the child ends, or after its
     /// timeout. Where the system has no such wait, or a test turns it off, it only sleeps for the
     /// timeout, and the caller polls.
     pub struct ExitWait(Inner);
@@ -1064,7 +1064,7 @@ mod platform {
 
 #[cfg(windows)]
 mod platform {
-    /// Windows keeps no tree footprint (ADR 0008).
+    /// Windows keeps no tree footprint (ADR g3jt).
     pub fn tree_footprint(_root: u32) -> Option<u64> {
         None
     }
@@ -1244,7 +1244,7 @@ mod platform {
         }
     }
 
-    /// A wait for a child's exit (ADR 0005): it wakes as soon as the child ends, or after its
+    /// A wait for a child's exit (ADR b3wp): it wakes as soon as the child ends, or after its
     /// timeout. A test can turn it off, and the wait then only sleeps for the timeout.
     pub struct ExitWait {
         on_exit: bool,

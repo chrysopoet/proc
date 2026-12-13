@@ -1,6 +1,6 @@
 # sequester-probe
 
-The probes of a network service: `NetProbe`, an adapter of the [`sequester`](../sequester/README.md) `Probe` port ([ADR 0003](../../docs/adr/3-interfaces/v2mr-the-commands-and-their-probes.md)). It depends on `sequester` only, and on nothing outside: the HTTP request is written by hand over a TCP stream.
+The probes of a network service: `NetProbe`, an adapter of the [`sequester`](../sequester/README.md) `Probe` port ([ADR v2mr](../../docs/adr/3-interfaces/v2mr-the-commands-and-their-probes.md)). It depends on `sequester` only, and on nothing outside: the HTTP request is written by hand over a TCP stream.
 
 ## Interface
 
