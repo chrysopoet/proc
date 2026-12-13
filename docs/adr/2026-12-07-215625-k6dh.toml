@@ -1,2 +1,3 @@
 area = "design"
 needs = ["s4fz"]
+amends = ["s4fz"]

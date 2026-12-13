@@ -22,7 +22,7 @@ pub enum Stdout {
     Keep,
     /// To the caller's standard output, as it is written.
     Inherit,
-    /// To the system's null device: nothing is kept or handed on (ADR x9tc).
+    /// To the system's null device: nothing is kept or handed on (ADR k6dh).
     Discard,
 }
 

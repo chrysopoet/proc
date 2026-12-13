@@ -1,3 +1,0 @@
-area = "interfaces"
-needs = ["s4fz", "k6dh"]
-amends = ["s4fz"]
