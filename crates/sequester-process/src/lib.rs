@@ -238,7 +238,7 @@ impl System {
         let began = Instant::now();
         let (mut child, group) = platform::spawn(&mut command).map_err(Error::not_started)?;
         let root = child.id();
-        // The largest footprint of the command's process tree at a sample (ADR g3jt).
+        // The largest footprint of the command's process tree at a sample (ADR k6dh).
         let mut tree_peak: Option<u64> = None;
         // A read that fails stops the handing; its error is returned once the command has ended.
         let mut handed: io::Result<()> = Ok(());
@@ -612,12 +612,12 @@ mod platform {
         Ok(usage)
     }
 
-    /// The most processes one sample walks, so a sample has a bound however many there are (ADR g3jt).
+    /// The most processes one sample walks, so a sample has a bound however many there are (ADR k6dh).
     #[cfg(target_os = "macos")]
     const TREE_LIMIT: usize = 4096;
 
     /// The physical footprint now of `root` and of every process below it by parent id, summed
-    /// (ADR g3jt). `None` when `root` cannot be read; a descendant that cannot be read is left out.
+    /// (ADR k6dh). `None` when `root` cannot be read; a descendant that cannot be read is left out.
     #[cfg(target_os = "macos")]
     pub fn tree_footprint(root: u32) -> Option<u64> {
         let root = libc::pid_t::try_from(root).ok()?;
@@ -647,7 +647,7 @@ mod platform {
             };
             // SAFETY: `pids` is valid for writes of `bytes` bytes for the call, which writes at
             // most that many. Like `proc_listpgrppids`, it returns the number of ids, not of bytes
-            // (checked on macOS 27.2.1, ADR g3jt).
+            // (checked on macOS 27.2.1, ADR k6dh).
             let written = unsafe { libc::proc_listchildpids(pid, pids.as_mut_ptr().cast(), bytes) };
             let Ok(written) = usize::try_from(written) else {
                 return Vec::new();
@@ -1064,7 +1064,7 @@ mod platform {
 
 #[cfg(windows)]
 mod platform {
-    /// Windows keeps no tree footprint (ADR g3jt).
+    /// Windows keeps no tree footprint (ADR k6dh).
     pub fn tree_footprint(_root: u32) -> Option<u64> {
         None
     }

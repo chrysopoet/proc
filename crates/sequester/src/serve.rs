@@ -1,4 +1,4 @@
-//! Serving: a service started, waited for until it is ready, watched, and stopped (ADR v2mr).
+//! Serving: a service started, waited for until it is ready, watched, and stopped (ADR s4fz).
 //! [`serve`] watches a service until it ends, its limit passes or the caller interrupts it;
 //! [`serve_while`] keeps a service for as long as a command runs against it. Both are built on the
 //! [`Program`] port and [`wait_ready`], so they know no system and no way of being ready.

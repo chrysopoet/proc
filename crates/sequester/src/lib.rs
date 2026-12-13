@@ -41,7 +41,7 @@ pub struct Execution {
     pub peak_memory: u64,
     /// macOS only: the largest, over the samples taken while the command ran every 5 ms, of the
     /// physical footprint of the command's process and of every process below it by parent id.
-    /// A lower bound of the tree's peak, as ADR g3jt states; `None` on other systems.
+    /// A lower bound of the tree's peak, as ADR k6dh states; `None` on other systems.
     pub tree_peak_footprint: Option<u64>,
 }
 
@@ -68,7 +68,7 @@ pub struct Reading {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Stopped {
     /// The largest resident memory of the service's own process, from its start until it ended, in
-    /// bytes. On macOS the kernel's figure also covers the processes it waited for (ADR g3jt).
+    /// bytes. On macOS the kernel's figure also covers the processes it waited for (ADR k6dh).
     pub peak_memory: u64,
     /// On macOS, the kernel's lifetime peak of the physical footprint of the service's own process,
     /// in bytes, as `/usr/bin/time -l` reports it. It counts the GPU memory the process held, which
