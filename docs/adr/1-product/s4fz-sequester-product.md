@@ -1,19 +1,18 @@
----
-number: 0001
-title: "sequester: the process supervisor as its own product"
-type: decision
-status: Approved
-date: 2026-12-07
-amends: []
-needs: []
----
-# ADR 0001: sequester: the process supervisor as its own product
++++
+id = "s4fz"
+title = "sequester: the process supervisor as its own product"
+date = 2026-12-07
+needs = []
+amends = []
+supersedes = []
++++
+# ADR s4fz: sequester: the process supervisor as its own product
 
 ## Context
 
 A **supervisor** starts a program in its own process group (Unix) or job object (Windows), waits for it with a limit, watches it, and stops it with every process it started. It reports how the program ended, how long it took and its peak memory. For a service that keeps running, it also waits until the service is ready.
 
-Today the supervisor is the core of ampoule: the crates `ampoule` and `ampoule-process`, and the fake program in `ampoule-testkit`. ampoule's ADR 0001 put it there so that other products could use it before the sandbox existed. Since then ampoule has become two sandboxes (a microVM and a native one), a relay, toolchain packs and signed receipts: 22 crates and many ADRs. The supervisor is two of those crates, and it has the opposite profile: small, with no part of the sandbox in it.
+Today the supervisor is the core of ampoule: the crates `ampoule` and `ampoule-process`, and the fake program in `ampoule-testkit`. ampoule's ADR s4fz put it there so that other products could use it before the sandbox existed. Since then ampoule has become two sandboxes (a microVM and a native one), a relay, toolchain packs and signed receipts: 22 crates and many ADRs. The supervisor is two of those crates, and it has the opposite profile: small, with no part of the sandbox in it.
 
 What this costs now:
 
@@ -22,7 +21,7 @@ What this costs now:
 - **The products that start engines need a supervisor, not a sandbox.** firebox, stillhouse and weighhouse will each start, wait for, measure and stop an engine.
 - **The names say the wrong thing.** The crate called `ampoule` is not a sandbox, and `ampoule run` runs nothing sandboxed.
 
-ampoule's ADR 0001 rejected "a product of its own for the supervisor" for two reasons: it would need value alone, and a supervisor that restarts, schedules and hot-swaps programs is a daemon no product needs. The second reason still holds and is kept below. The first is checked here by the field check.
+ampoule's ADR s4fz rejected "a product of its own for the supervisor" for two reasons: it would need value alone, and a supervisor that restarts, schedules and hot-swaps programs is a daemon no product needs. The second reason still holds and is kept below. The first is checked here by the field check.
 
 ### The field
 
@@ -86,7 +85,7 @@ Named under organisation ADR 0001, each created when its piece starts.
 
 - **The code is moved, not copied,** without a redesign: what moves is what ampoule has, and changes come after as pieces.
 - **One change, in three repositories, opened together:** sequester gains the code, and ampoule and ledgerbook switch to it and delete their copies. Neither switches first, so two implementations do not live on, and neither is left without a supervisor.
-- **That is a change in other products' decisions,** which each amends in its own home: ampoule ADR 0001, where the supervisor is its core, and ledgerbook ADR 0021, where it says so. Until those ADRs are approved, they stand and no code moves.
+- **That is a change in other products' decisions,** which each amends in its own home: ampoule ADR s4fz, where the supervisor is its core, and ledgerbook ADR 0021, where it says so. Until those ADRs are approved, they stand and no code moves.
 - **The move starts when** the contract tests of sequester pass against the fake and against `sequester-process`, and the tests of ampoule and ledgerbook that use the supervisor pass unchanged after the switch.
 
 ### The advantage claimed, and how it is judged
@@ -137,7 +136,7 @@ Another product depends on sequester through a path dependency while they are de
 - **Each product keeps its own copy.** The platform code, with its `unsafe`, would be written and tested several times, and drift. Rejected.
 - **Adopt `process-wrap` and drop the adapter.** It only stops the tree, and the memory and readiness would still be built. ampoule's process adapter already does the stop on all three systems. Not adopted; it can be reconsidered if the group code grows.
 - **Join `process-compose`.** It is a program configured in YAML, and the gap is a library. Rejected.
-- **A supervisor daemon with restarts and start order.** No product needs one. Rejected, as in ampoule's ADR 0001.
+- **A supervisor daemon with restarts and start order.** No product needs one. Rejected, as in ampoule's ADR s4fz.
 - **Detached `service start` and `service stop`.** They need a watcher and state on disk. Rejected for now: `run --ready` and `with` cover a script.
 - **An HTTP client library for the HTTP probe.** It would bring a network stack, and often a crypto one, for one GET to the machine itself. Rejected: the request is written by hand.
 - **A probe of the output, and HTTPS, in the first version.** Nothing needs them yet, and a library caller can give its own probe. Not adopted.

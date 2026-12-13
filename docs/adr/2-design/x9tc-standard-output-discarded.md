@@ -1,19 +1,18 @@
----
-number: 0004
-title: "Standard output discarded: Stdout::Discard"
-type: piece
-status: Approved
-date: 2026-12-09
-amends: []
-needs: [0002]
----
-# ADR 0004: Standard output discarded: Stdout::Discard
++++
+id = "x9tc"
+title = "Standard output discarded: Stdout::Discard"
+date = 2026-12-09
+needs = ["k6dh"]
+amends = []
+supersedes = []
++++
+# ADR x9tc: Standard output discarded: Stdout::Discard
 
 Approved by the owner on 2026-12-09.
 
 ## Context
 
-A start sends a program's standard output to one of two places ([ADR 0002](0002-the-supervisor-as-it-comes.md)):
+A start sends a program's standard output to one of two places ([ADR k6dh](k6dh-the-supervisor-as-it-comes.md)):
 
 - **`Stdout::Keep`** writes it to a file, which is read into `Execution::stdout` when a command ends.
 - **`Stdout::Inherit`** passes it to the caller's own standard output.

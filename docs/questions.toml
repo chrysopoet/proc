@@ -1,0 +1,9 @@
+# Questions, open and answered. An answered entry has a date and says where the answer is recorded.
+
+[[question]]
+id = "Q1"
+concerns = "f5ya"
+state = "open"
+text = '''
+**Which set the owner approves:** the two limits in ADR f5ya, other limits, or a share of runs once ledgerbook can print one. (From ADR f5ya.)
+'''
