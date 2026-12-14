@@ -1,0 +1,61 @@
+# What is left to do. Work, not decisions and not current state: the decisions are in docs/adr/,
+# what is built is in the README.
+#
+# One [[item]] for each piece of work. An item is removed when its work is done, and version
+# control keeps the history. A tool checks this file:
+#   - ids are unique, and `after`, `blocked_by`, `adr` and `delivers` name things that exist;
+#   - `after` has no cycle, and the items of horizon "next" are listed in an order `after` allows;
+#   - a `blocked_by` question is still open; once it is answered the blocker is removed;
+#   - a `delivers` claim has no check yet; once it has one, the delivery is removed, and an item
+#     with no delivery left and no other work is done and removed;
+#   - every claim that has no check is delivered by some item;
+#   - `adr` does not repeat an ADR that `delivers` already names.
+#
+# horizon  "next": the order of work now.  "later": designed, not started. A later item becomes an
+#          ADR (and then work) when the owner starts it.
+# after    ids of items that come first.
+# blocked_by  ids of open questions (docs/questions.toml) that stop the item.
+# adr      ids of the ADRs the item concerns, other than those of the claims it delivers.
+# delivers "<adr id>/<claim id>" of the claims the item gives a check.
+
+
+# --------------------------------------------------------------- next
+
+[[item]]
+id = "tree-memory-from-cgroup"
+horizon = "next"
+title = "The memory of the tree on Linux, from the cgroup's memory.peak"
+adr = ["s4fz", "k6dh"]
+design = '''
+The first improvement over what exists. Where the program can use a cgroup, the group's figure is read from the cgroup's `memory.peak`, which is exact, and counts a process that left the group. Where it cannot, the figure stays the sum of each process's peak, an upper bound. The report says which of the two gave the figure, so a caller never compares unlike figures. The sum is not kept as the only figure on Linux: it is an upper bound, and the cgroup gives the exact peak where there is one.
+'''
+
+[[item]]
+id = "comparison-with-alternatives"
+horizon = "next"
+title = "The comparison with the alternatives, recorded with ledgerbook"
+adr = ["s4fz"]
+after = ["tree-memory-from-cgroup"]
+design = '''
+The comparison that ADR s4fz names for the claimed advantage: on the same machine and input, against `process-wrap` with a readiness loop written by hand, against `hyperfine` for memory, and against `systemd-run --wait` on Linux. It also records how far the sum of peaks is from the cgroup's figure on the same runs.
+'''
+
+# --------------------------------------------------------------- later
+
+[[item]]
+id = "output-probe"
+horizon = "later"
+title = "A probe of the output: ready when the program prints a line"
+adr = ["s4fz"]
+design = '''
+Added when a product needs it. Until then a library caller gives its own `Probe`.
+'''
+
+[[item]]
+id = "process-that-leaves-its-group"
+horizon = "later"
+title = "A process that leaves its group is stopped"
+adr = ["s4fz", "k6dh"]
+design = '''
+A process that leaves its group, for example with `setsid`, is not stopped on any system, and is counted only by macOS's `tree_peak_footprint`. Solved when a product needs it.
+'''

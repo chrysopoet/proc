@@ -1,8 +1,8 @@
-# ADR k6dh: The supervisor from ampoule, now sequester's own
+# ADR k6dh: How a program is run, stopped and measured
 
 ## Context
 
-[ADR s4fz](2026-12-07-145946-s4fz-sequester-the-process-supervisor.md) moved the supervisor out of ampoule without a redesign. Its rules were decided in ampoule's ADRs: the supervisor's part of 0001, and 0003 (the memory of a service's group), 0047 (a service names its process), 0048 (standard error to the caller's file) and 0061 (standard output as it is written). A product's decisions travel with it, and a reader of sequester should not need another product's repository to learn why its code is as it is. So they are stated here once, as sequester's own, together with what was added since.
+[ADR s4fz](2026-12-07-145946-s4fz-sequester-the-process-supervisor.md) says what sequester is. This decision says how the core and the process adapter run a program, where its output goes, how it is stopped, and how its memory is measured, on each system.
 
 Facts that limit the memory decision on macOS:
 
@@ -15,7 +15,7 @@ Facts that limit the memory decision on macOS:
 
 - **A start is a command line,** started directly with no shell, with empty standard input, in its own process group (Unix) or job object (Windows). The caller may set the working folder and change the environment, which is inherited unless cleared.
 - **Output goes to a file, never to a pipe,** so a process that still holds it cannot hold the caller.
-  - Standard output: `Keep` (the default) keeps a command's to read when it ends, and discards a service's; `Inherit` gives it to the caller's; `Discard` sends it to the system's null device (`/dev/null`, or `NUL` on Windows) through `Stdio::null`, for a command, a streamed command and a service alike. With `Discard`, `Execution::stdout` is empty and `execute_streaming` hands the caller no bytes, so a caller times a command that prints a great deal without holding its output. The command line does not change, and the fake program keeps nothing for `Discard`, as the real one does.
+  - Standard output: `Keep` (the default) keeps a command's to read when it ends, and discards a service's; `Inherit` gives it to the caller's; `Discard` sends it to the system's null device (`/dev/null`, or `NUL` on Windows) through `Stdio::null`, for a command, a streamed command and a service alike. With `Discard`, `Execution::stdout` is empty and `execute_streaming` hands the caller no bytes, so a caller times a command that prints a great deal without holding its output. The command has no option for it, and the fake program keeps nothing for `Discard`, as the real one does.
   - Standard error: `Inherit` (the default); `Tail`, a file whose last 64 KiB can be read at any time; or `Append(path)`, the end of the caller's file, made owner-only when it is not there, whose last 64 KiB are read the same way.
 
 ### Two shapes of start
@@ -37,8 +37,8 @@ Facts that limit the memory decision on macOS:
 
 - **The program's own process:** its peak resident memory on every system, and on macOS its lifetime peak physical footprint, which counts the GPU memory it held. A reading while it runs is resident memory now, and on macOS the footprint now. For a command on macOS, `peak_memory` is the kernel's `ru_maxrss` described in Context.
 - **The group, at a stop:** the sum of the lifetime peak of every process of the group that runs when the stop begins: resident memory on Linux and Windows, footprint on macOS. Each peak is exact; the sum is an upper bound of the group's peak. A process that ended before the stop, or left the group, is not counted. Processes that could not be read are counted in `group_unread`, never guessed.
-- **A command's tree footprint on macOS.** `Execution` has `tree_peak_footprint`: the largest, over the samples taken while the command runs, of the sum of the physical footprint of its first process and of every process that is its descendant by parent process id at that sample. `None` on other systems, whose group figures above are unchanged. The command's own `peak_memory` is unchanged, and the command's JSON output carries the new field, with its schema and snapshot.
-  - **Sampling** is in the wait loop's existing poll (every 5 ms, ADR b3wp), with no thread of its own.
+- **A command's tree footprint on macOS.** `Execution` has `tree_peak_footprint`: the largest, over the samples taken while the command runs, of the sum of the physical footprint of its first process and of every process that is its descendant by parent process id at that sample. `None` on other systems, which keep the group figures above. The command's own `peak_memory` stays the kernel's figure, and the command's JSON output carries the tree figure as `tree_peak_footprint_bytes`, with its schema and snapshot.
+  - **Sampling** is in the wait loop, which wakes at least every 5 ms ([ADR b3wp](2026-12-09-150644-b3wp-a-commands-end-is-seen-when-it-happens.md)), with no thread of its own.
   - **Footprint** is the current physical footprint (`ri_phys_footprint`, from `proc_pid_rusage`), the figure the kernel reports as memory for a process on macOS. It counts memory the process holds on the GPU, which resident memory does not.
   - **Descendants** are found with `proc_listchildpids`, breadth first, from the first process. A walk visits at most 4096 processes per sample, so it stays bounded.
   - **It is a lower bound** of the tree's real peak. It misses a process that starts and ends between two samples, and a descendant whose parent ended before a sample. The error is stated, not hidden: a product records the figure as sampled, at 5 ms. A process that cannot be read at a sample is left out of that sample's sum.
@@ -60,21 +60,16 @@ Facts that limit the memory decision on macOS:
 ## Consequences
 
 **Positive**
-- Every rule the code follows is stated in this repository, and the code's references point here.
-- Products that used ampoule's supervisor get the same behaviour, so their tests pass unchanged after the switch.
 - A caller times a command that prints a great deal without holding its output.
 - A measurement of a sandbox on macOS includes a process that left its group, such as a VM's runner.
 
 **Negative**
-- The rules are restated once more, and ampoule's ADRs keep the history. A reader who wants why a rule was first chosen, and the alternatives then rejected, follows ampoule's ADRs.
 - One more variant of `Stdout` for every caller that matches on it.
 - On macOS, the poll loop does one tree walk per 5 ms while a command runs.
 - Products that recorded `peak_memory` on macOS (ledgerbook's) need the difference stated: it covers descendants, but is the largest peak of one process, not a sum.
 
 ## Alternatives considered
 
-- **Link to ampoule's ADRs instead of restating them.** Sequester would depend on another product's repository for its own decisions, and ampoule would keep decisions about code it no longer has. Rejected.
-- **Copy ampoule's ADRs into this repository with their numbers.** Each would carry the context of a sandbox product, and the numbers would clash with this home's. Rejected.
 - **The caller reads `Keep` and drops the bytes.** The output is still read into memory at the end. Rejected.
 - **`Stdout::Inherit`, with the caller sending its own output to `/dev/null`.** That changes the caller's output for everything else too. Rejected.
 - **The group's sum at the end of the run, for a command's tree on macOS.** It misses the VM's runner, and a process that ends before the end is lost. Rejected.

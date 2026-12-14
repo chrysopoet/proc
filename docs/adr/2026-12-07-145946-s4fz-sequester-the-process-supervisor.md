@@ -4,16 +4,15 @@
 
 A **supervisor** starts a program in its own process group (Unix) or job object (Windows), waits for it with a limit, watches it, and stops it with every process it started. It reports how the program ended, how long it took and its peak memory. For a service that keeps running, it also waits until the service is ready.
 
-The supervisor was the core of ampoule: two crates and a fake program in its testkit. ampoule has since become two sandboxes (a microVM and a native one), a relay, toolchain packs and signed receipts. The supervisor has the opposite profile: small, with no part of the sandbox in it. Keeping it there costs:
+A supervisor is small and holds no part of a sandbox. ampoule, the sandbox product, is two sandboxes (a microVM and a native one), a relay, toolchain packs and signed receipts. A supervisor kept inside it would cost:
 
-- **A product that needs only supervision is tied to a sandbox.** ledgerbook builds exactly the supervisor and a few outside crates, but shares ampoule's repository, its stage and its version. A git tag covers the whole repository, so a pin follows every change to the sandbox.
-- **Publishing is blocked by the wrong thing.** crates.io needs each dependency published first, and ampoule's publish criteria include the whole sandbox.
+- **A product that needs only supervision would be tied to a sandbox.** ledgerbook needs exactly the supervisor and a few outside crates, but would share ampoule's repository, its stage and its version. A git tag covers the whole repository, so a pin would follow every change to the sandbox.
+- **Publishing would be blocked by the wrong thing.** crates.io needs each dependency published first, and ampoule's publish criteria include the whole sandbox.
 - **The products that start engines need a supervisor, not a sandbox.** firebox, stillhouse and weighhouse will each start, wait for, measure and stop an engine.
-- **The names say the wrong thing.** The crate called `ampoule` is not a sandbox, and `ampoule run` runs nothing sandboxed.
 
-A product of its own was once rejected for two reasons: it would need value alone, and a supervisor that restarts, schedules and hot-swaps programs is a daemon no product needs. The second reason still holds and is kept below. The first is answered by the gap in the field.
+A product of its own needs value alone, and must not become a supervisor that restarts, schedules and hot-swaps programs: a daemon no product needs (below). Its value alone is the gap in the field.
 
-**The gap in the field** (read from each tool's documentation and issues, not run): each job has a good tool (GNU `timeout`, `hyperfine`, `systemd-run --wait`, the Rust crate `process-wrap`, `process-compose`, `start-server-and-test`, `testcontainers-rs`). What none gives is all of these in one library, the same on macOS, Linux and Windows: stop the whole tree, wait for readiness, report the memory of the tree, and a test double that fails on demand. Not verified: whether `process-compose` reports memory; Windows behaviour of any alternative, and of ours (built and linted only); whether another Rust crate combines readiness and memory (searched, not exhaustively). No comparison has been run.
+**The gap in the field** (read from each tool's documentation and issues, not run): each job has a good tool (GNU `timeout`, `hyperfine`, `systemd-run --wait`, the Rust crate `process-wrap`, `process-compose`, `start-server-and-test`, `testcontainers-rs`). What none gives is all of these in one library, the same on macOS, Linux and Windows: stop the whole tree, wait for readiness, report the memory of the tree, and a test double that fails on demand. Not verified: whether `process-compose` reports memory; Windows behaviour of any alternative, and of ours (built and linted only); whether another Rust crate combines readiness and memory (searched, not exhaustively).
 
 ## Decision
 
@@ -25,11 +24,10 @@ A product of its own was once rejected for two reasons: it would need value alon
 - **It depends on no other product.** Another product that starts programs depends on it, and ampoule depends on it for the start of a sandboxed program.
 - **It holds no sandbox, and decides nothing about access.**
 - **It is not a daemon.** Not adopted: restart policies, hooks, start order between programs, resource quotas, a hand-over to a replacement program. A product that needs a restart decides it itself.
-- **The code was moved from ampoule without a redesign,** in one change across the three repositories, so that neither ampoule nor ledgerbook was left without a supervisor or with two. A later change to the library's interface is its own piece.
 
 ### The library
 
-- **The library comes first, and the command adds nothing the library lacks.** Its interface: the `Program` port (`execute` for a program that ends, `start` for a service), the `Service` handle, `wait_ready` with a caller's `Probe`, the errors, and the fake program with the contract every `Program` passes. How a program is run is in ADR k6dh.
+- **The library comes first, and the command adds nothing the library lacks.** Its interface: the `Program` port (`execute` for a program that ends, `start` for a service), the `Service` handle, `wait_ready` with a caller's `Probe`, the errors, and the fake program with the contract every `Program` passes. How a program is run, stopped and measured is in [ADR k6dh](2026-12-07-215625-k6dh-how-a-program-is-run-stopped-and-measured.md).
 - **Serving is in the library.** The core has `serve` and `serve_while`, built on the `Program` port and `wait_ready`, so they know no system and no way of being ready. The command calls them; it holds no logic another caller would need.
   - `serve` starts a service, waits until it is ready, watches it until it exits, the limit passes or the caller interrupts, stops it, and returns `Served::Ran` (when it was ready, why the watch ended, the time, what it used) or `Served::NotReady`.
   - `serve_while` starts a service, waits until it is ready, runs a command to its end with what is left of the limit (a millisecond at least), stops the service, and returns `ServedWhile::Ran` (when it was ready, the command's `Execution`, what the service used) or `ServedWhile::NotReady`. The command does not run when the service is never ready.
@@ -60,7 +58,7 @@ A product of its own was once rejected for two reasons: it would need value alon
 
 ### The probes of `--ready`
 
-- **Two probes:** `tcp:PORT` or `tcp:HOST:PORT` (the host defaults to `127.0.0.1`), which is ready when a connection opens; and `http://HOST:PORT/PATH`, which is ready on any 2xx answer to a GET. No redirects, no TLS: a health endpoint of an engine is plain HTTP on the machine. A caller that needs more gives its own `Probe` to the library. A probe of the output (a line the program prints) is added when a product needs it.
+- **Two probes:** `tcp:PORT` or `tcp:HOST:PORT` (the host defaults to `127.0.0.1`), which is ready when a connection opens; and `http://HOST:PORT/PATH`, which is ready on any 2xx answer to a GET. No redirects, no TLS: a health endpoint of an engine is plain HTTP on the machine. A caller that needs more gives its own `Probe` to the library.
 - **No dependency for them.** The HTTP request is written by hand over a TCP stream, so the command does not bring an HTTP client with its own network and crypto stack.
 - **The probes are an adapter of the `Probe` port,** in their own crate, so a user of the library takes none of them.
 - **A probe's text is printable ASCII.** A host is a name or an IPv4 address with no `/`, `?`, `:`, `[` or `]`, or an IPv6 address in brackets; a port is 1 to 65535 with no leading zero; an HTTP path is printable ASCII and may start with `?`. A host named in Unicode is written in its ASCII form.
@@ -91,8 +89,7 @@ Named under organisation ADR kftc.
 
 - **The claim to test:** one library that stops the whole tree, waits for readiness, and reports the memory of the tree, the same on macOS, Linux and Windows. It is claimed only for what a comparison shows.
 - **The comparison** is recorded with ledgerbook, on the same machine and input, against `process-wrap` with a readiness loop written by hand, against `hyperfine` for memory, and against `systemd-run --wait` on Linux. A claim that does not hold is dropped, not softened.
-- **The first improvement over what exists** is the memory of the tree on Linux. It is read from the cgroup's `memory.peak` where the program can use a cgroup, which is exact, and falls back to the sum of each process's peak where it cannot. The report says which of the two gave the figure, so a caller never compares unlike figures. The comparison records how far the sum is from the cgroup's figure on the same runs.
-- **A process that leaves its group,** for example with `setsid`, is counted where the cgroup is used. Elsewhere it is neither stopped nor counted, and that is documented as a difference between systems; on macOS a command's `tree_peak_footprint` (ADR k6dh) finds descendants by parent process id, but a process that left its group is still not stopped. It is solved when a product needs it.
+- **A process that leaves its group,** for example with `setsid`, is not stopped on any system, and the group's figure leaves it out. Only on macOS is it counted, in a command's `tree_peak_footprint` (ADR k6dh), which finds descendants by parent process id. That difference between systems is documented.
 
 ### How the repositories work together
 
@@ -100,7 +97,7 @@ Another product depends on sequester through a path dependency while they are de
 
 ### Supported systems
 
-- **macOS, Linux and Windows.** Windows is built and linted in a container and its tests are not run, so Windows behaviour is not verified.
+- **macOS, Linux and Windows.** Windows is built, linted and tested under Wine in a container, so its behaviour on Windows is not verified.
 - **No inference engine is involved,** so the runtimes do not apply.
 
 ### Criteria to publish
@@ -123,27 +120,24 @@ Another product depends on sequester through a path dependency while they are de
 - The probe's schema and parser cannot drift apart unseen.
 
 **Negative**
-- Two products changed, and each needed an ADR in its own home.
 - One more repository to keep: its README, its checks and its releases.
-- Alone, the command gives little more than `timeout` and `time` until the readiness and the tree's memory are shown to beat them.
-- sequester must be public before ledgerbook and ampoule, as ampoule had to be before.
-- The glossary says the supervisor is part of ampoule, and it must change.
+- Alone, the command gives little more than `timeout` and `time`, unless the comparison shows that the readiness and the tree's memory beat them.
+- sequester must be public before ledgerbook and ampoule, which depend on it.
 - A program's own non-zero exit is not sequester's exit code. A script that wants it reads the report.
 - `run --ready --json` discards the server's standard output.
 
 ## Alternatives considered
 
-- **Keep it in ampoule.** No new repository, but ledgerbook stays tied to a sandbox's stage and publish criteria. Rejected.
+- **Keep it in ampoule.** No new repository, but ledgerbook stays tied to a sandbox's stage and publish criteria, and the names say the wrong thing: a crate called `ampoule` that is not a sandbox, and an `ampoule run` that runs nothing sandboxed. Rejected.
 - **Each product keeps its own copy.** The platform code, with its `unsafe`, would be written and tested several times, and drift. Rejected.
-- **Adopt `process-wrap` and drop the adapter.** It only stops the tree, and the memory and readiness would still be built. Not adopted; it can be reconsidered if the group code grows.
+- **Adopt `process-wrap` and drop the adapter.** It only stops the tree, and the memory and readiness would still be built. Not adopted.
 - **Join `process-compose`.** It is a program configured in YAML, and the gap is a library. Rejected.
 - **A supervisor daemon with restarts and start order.** No product needs one. Rejected.
-- **Detached `service start` and `service stop`.** They need a watcher and state on disk. Rejected for now: `run --ready` and `with` cover a script.
+- **Detached `service start` and `service stop`.** They need a watcher and state on disk. Rejected: `run --ready` and `with` cover a script.
 - **An HTTP client library for the HTTP probe.** It would bring a network stack, and often a crypto one, for one GET to the machine itself. Rejected.
-- **A probe of the output, and HTTPS, at first.** Nothing needs them yet, and a library caller can give its own probe. Not adopted.
-- **The sum of peaks as the only figure on Linux.** It is an upper bound, and the cgroup gives the exact peak where there is one. Rejected as the only figure; kept as the fallback.
+- **A probe of the output, and HTTPS.** Nothing needs them, and a library caller can give its own probe. Not adopted.
 - **Watching and `with` in the command.** Another product would have to write them again. Rejected: the command holds no logic.
-- **The program's own exit code as sequester's.** What `timeout` does, but it would make `run` differ from what ampoule's users had, and mix a program's codes with sequester's own. Not adopted.
+- **The program's own exit code as sequester's.** What `timeout` does, but it would mix a program's codes with sequester's own. Not adopted.
 - **Ctrl-C after a server was ready as an error with no report.** A server watched with no limit could never be reported. Rejected.
 - **`not_ready` as exit code 1.** It would look like a program that could not start. Rejected.
 - **A probe parser that takes any host with a colon and any port with leading zeros.** No pattern could state it. Rejected for the stricter rules above.
