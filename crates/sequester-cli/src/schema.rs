@@ -9,7 +9,7 @@ use crate::error::CODES;
 /// What a stopped service used, as `run --ready` and `with` report it.
 fn stopped_properties() -> Json {
     json!({
-        "peak_memory_bytes": { "type": "integer", "minimum": 0, "description": "The largest resident memory of the program's own process, in bytes." },
+        "peak_memory_bytes": { "type": ["integer", "null"], "minimum": 0, "description": "The largest resident memory of the program's own process, in bytes. Null when the system no longer gives it once the program has ended, as Wine may on Windows." },
         "peak_footprint_bytes": { "type": ["integer", "null"], "minimum": 0, "description": "macOS: the lifetime peak physical footprint of the program's own process, which counts the GPU memory it held. Null elsewhere." },
         "group_peak_memory_bytes": { "type": ["integer", "null"], "minimum": 0, "description": "Linux and Windows: the sum of the lifetime peak resident memory of every process of the program's group that ran when it was stopped. Each peak is exact; their sum is an upper bound of the group's. Null on macOS." },
         "group_peak_footprint_bytes": { "type": ["integer", "null"], "minimum": 0, "description": "macOS: the sum of the lifetime peak physical footprints of every process of the group that ran when it was stopped. Null elsewhere." },
@@ -62,7 +62,7 @@ pub fn document() -> Json {
                     "exit_code": { "type": ["integer", "null"], "description": "The program's exit code; null when a signal or the time limit ended it." },
                     "timed_out": { "type": "boolean", "description": "Whether the time limit was reached, and the program and everything it started were stopped." },
                     "elapsed_ms": { "type": "number", "minimum": 0, "description": "The time from starting the program until it ended, in milliseconds." },
-                    "peak_memory_bytes": { "type": "integer", "minimum": 0, "description": "The largest resident memory of the program's own process, in bytes. On macOS it is the largest of the program and the processes it waited for, at their own peaks, as the kernel reports them (ADR k6dh)." },
+                    "peak_memory_bytes": { "type": ["integer", "null"], "minimum": 0, "description": "The largest resident memory of the program's own process, in bytes, or null when the system no longer gives it once the program has ended, as Wine may on Windows. On macOS it is the largest of the program and the processes it waited for, at their own peaks, as the kernel reports them (ADR k6dh)." },
                     "tree_peak_footprint_bytes": { "type": ["integer", "null"], "minimum": 0, "description": "macOS only: the largest, over samples taken every 5 ms while the program ran, of the physical footprint of the program's process and of every process below it by parent id, in bytes. A lower bound (ADR k6dh); null on other systems." },
                 } },
             "stopped": { "type": "object", "required": STOPPED_REQUIRED, "additionalProperties": false, "properties": stopped_properties() },

@@ -25,6 +25,14 @@ fn shell(script: &str) -> Start {
     Start::new("cmd").args(["/C", script])
 }
 
+/// A peak memory is a figure, never zero. Unix always gives it; Windows may not once the process
+/// has ended, as under Wine (ADR k6dh).
+fn assert_a_peak(peak: Option<u64>) {
+    assert_ne!(peak, Some(0), "a figure the system cannot give is absent");
+    #[cfg(unix)]
+    assert!(peak.is_some(), "Unix always gives the peak");
+}
+
 #[test]
 fn a_command_runs_with_a_time_limit_and_its_output_is_read() {
     let program = System::default();
@@ -33,7 +41,7 @@ fn a_command_runs_with_a_time_limit_and_its_output_is_read() {
         .unwrap();
     assert_eq!(execution.code, Some(0));
     assert!(String::from_utf8_lossy(&execution.stdout).contains("measured"));
-    assert!(execution.peak_memory > 0);
+    assert_a_peak(execution.peak_memory);
 }
 
 /// A server that says it is starting, then is ready once it has written a file, which the product's
@@ -71,7 +79,7 @@ fn a_server_is_started_waited_for_watched_and_stopped() {
     assert!(now.resident > 0);
     assert!(String::from_utf8_lossy(&server.tail().unwrap()).contains("starting"));
     let stopped = server.stop().unwrap();
-    assert!(stopped.peak_memory > 0);
+    assert_a_peak(stopped.peak_memory);
 }
 
 /// A server kept for as long as a command runs against it, with the library's own probe: the
@@ -112,7 +120,7 @@ fn a_command_runs_against_a_server_that_is_kept_until_it_ends() {
             assert_eq!(told, Some(ready_after));
             assert_eq!(command.code, Some(0));
             assert!(String::from_utf8_lossy(&command.stdout).contains("against the server"));
-            assert!(stopped.peak_memory > 0);
+            assert_a_peak(stopped.peak_memory);
         }
         other => panic!("{other:?}"),
     }

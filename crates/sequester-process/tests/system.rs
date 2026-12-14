@@ -190,20 +190,14 @@ mod processes {
     #[test]
     fn the_peak_memory_of_a_command_is_reported_in_bytes() {
         let small = System::default().execute(&shell("exit 0"), None).unwrap();
-        assert!(small.peak_memory > 0, "a process always uses some memory");
-        assert!(
-            small.peak_memory < 1 << 34,
-            "{} is not a byte count",
-            small.peak_memory
-        );
+        let small = small.peak_memory.expect("Unix always gives the peak");
+        assert!(small > 0, "a process always uses some memory");
+        assert!(small < 1 << 34, "{small} is not a byte count");
         let big = System::default()
             .execute(&allocating(40, "exit 0"), None)
             .unwrap();
-        assert!(
-            big.peak_memory >= 20 << 20,
-            "{} bytes for a 40 MiB output",
-            big.peak_memory
-        );
+        let big = big.peak_memory.expect("Unix always gives the peak");
+        assert!(big >= 20 << 20, "{big} bytes for a 40 MiB output");
     }
 
     /// A command that leaves a child holding its standard output must not hold the caller.
@@ -350,11 +344,8 @@ mod processes {
     fn a_stopped_service_reports_at_least_the_memory_it_allocated() {
         let mut service = holding("service-memory", 40);
         let stopped = service.stop().expect("the service stops");
-        assert!(
-            stopped.peak_memory >= 40 << 20,
-            "{} bytes for a 40 MiB string",
-            stopped.peak_memory
-        );
+        let peak = stopped.peak_memory.expect("Unix always gives the peak");
+        assert!(peak >= 40 << 20, "{peak} bytes for a 40 MiB string");
     }
 
     #[cfg(target_os = "macos")]
@@ -401,7 +392,10 @@ mod processes {
             thread::sleep(Duration::from_millis(10));
         }
         let stopped = service.stop().expect("an ended service stops");
-        assert!(stopped.peak_memory > 0, "a process always uses some memory");
+        assert!(
+            stopped.peak_memory.is_some_and(|peak| peak > 0),
+            "a process always uses some memory, and Unix gives its peak"
+        );
     }
 
     #[test]

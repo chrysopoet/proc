@@ -70,7 +70,7 @@ fn unready(reason: NotReady) -> CliError {
             elapsed: Duration::from_secs(1),
             stderr_tail: b"address in use\n".to_vec(),
             stopped: sequester::Stopped {
-                peak_memory: 0,
+                peak_memory: None,
                 peak_footprint: None,
                 group_peak_memory: None,
                 group_peak_footprint: None,

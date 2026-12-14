@@ -52,9 +52,12 @@
           ]
         },
         "peak_memory_bytes": {
-          "description": "The largest resident memory of the program's own process, in bytes. On macOS it is the largest of the program and the processes it waited for, at their own peaks, as the kernel reports them (ADR k6dh).",
+          "description": "The largest resident memory of the program's own process, in bytes, or null when the system no longer gives it once the program has ended, as Wine may on Windows. On macOS it is the largest of the program and the processes it waited for, at their own peaks, as the kernel reports them (ADR k6dh).",
           "minimum": 0,
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "timed_out": {
           "description": "Whether the time limit was reached, and the program and everything it started were stopped.",
@@ -111,9 +114,12 @@
           ]
         },
         "peak_memory_bytes": {
-          "description": "The largest resident memory of the program's own process, in bytes.",
+          "description": "The largest resident memory of the program's own process, in bytes. Null when the system no longer gives it once the program has ended, as Wine may on Windows.",
           "minimum": 0,
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       },
       "required": [
@@ -197,9 +203,12 @@
           ]
         },
         "peak_memory_bytes": {
-          "description": "The largest resident memory of the program's own process, in bytes.",
+          "description": "The largest resident memory of the program's own process, in bytes. Null when the system no longer gives it once the program has ended, as Wine may on Windows.",
           "minimum": 0,
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "ready_after_ms": {
           "description": "When the probe first said the program was ready, from its start, in milliseconds.",

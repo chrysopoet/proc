@@ -36,6 +36,7 @@ Facts that limit the memory decision on macOS:
 ### Memory
 
 - **The program's own process:** its peak resident memory on every system, and on macOS its lifetime peak physical footprint, which counts the GPU memory it held. A reading while it runs is resident memory now, and on macOS the footprint now. For a command on macOS, `peak_memory` is the kernel's `ru_maxrss` described in Context.
+  - **`peak_memory` is optional,** in `Execution` and in `Stopped`: `None` when the system no longer gives it once the program has ended, and a refused read is not an error. Unix always gives it (`wait4`'s resource use). Windows keeps a process's counters while its handle is open, so `GetProcessMemoryInfo` gives `PeakWorkingSetSize`; Wine 10.0, which crosscheck runs the Windows tests under, loses them once it has reaped the process. Measured on 2026-12-14 in crosscheck's Wine image: after `TerminateJobObject`, 37 of 90 reads gave zero and 3 of 90 were refused; after a normal exit, 120 of 120 were read. A refused read and a zero are both `None`, since a process always uses some memory. The command's JSON output carries `null`, and the text says `unknown`. The fake program `forgets` gives no peak, so a caller tests that case.
 - **The group, at a stop:** the sum of the lifetime peak of every process of the group that runs when the stop begins: resident memory on Linux and Windows, footprint on macOS. Each peak is exact; the sum is an upper bound of the group's peak. A process that ended before the stop, or left the group, is not counted. Processes that could not be read are counted in `group_unread`, never guessed.
 - **A command's tree footprint on macOS.** `Execution` has `tree_peak_footprint`: the largest, over the samples taken while the command runs, of the sum of the physical footprint of its first process and of every process that is its descendant by parent process id at that sample. `None` on other systems, which keep the group figures above. The command's own `peak_memory` stays the kernel's figure, and the command's JSON output carries the tree figure as `tree_peak_footprint_bytes`, with its schema and snapshot.
   - **Sampling** is in the wait loop, which wakes at least every 5 ms ([ADR b3wp](2026-12-09-150644-b3wp-a-commands-end-is-seen-when-it-happens.md)), with no thread of its own.
@@ -54,7 +55,7 @@ Facts that limit the memory decision on macOS:
 
 ### How it is checked
 
-- **Contract, for the real program and the fake one alike:** a command that prints with `Discard` ends with an empty `stdout`, its exit code and its peak memory; a streamed one hands no bytes. A start keeps `Discard` once it is set.
+- **Contract, for the real program and the fake one alike:** a command that prints with `Discard` ends with an empty `stdout`, its exit code and its peak memory, which is a figure or absent, never zero; on Unix it is always a figure; a streamed one hands no bytes. A start keeps `Discard` once it is set.
 - **Tree footprint:** a test with a known child (a process that holds a known amount of memory) shows the figure is within a bound, and a test with a process that exits between samples shows it is a lower bound and not more.
 
 ## Consequences
@@ -75,4 +76,6 @@ Facts that limit the memory decision on macOS:
 - **The group's sum at the end of the run, for a command's tree on macOS.** It misses the VM's runner, and a process that ends before the end is lost. Rejected.
 - **Lifetime peaks of each process.** A process that has ended is reaped and its peak leaves with it, so the sum misses it too. Rejected.
 - **A sampling thread.** A second loop with its own timing, where the wait loop already polls every 5 ms. Rejected.
+- **A lower bound when the last read is refused:** read the peak at each poll too, and give the largest read. It reports a figure the system did not give at the end, and still none for a program that ends before the first poll. Rejected.
+- **No change, a machine error when the read is refused.** One refused read fails the whole run, and a zero is reported as a figure. Rejected.
 - **Resident memory instead of footprint.** It leaves out memory the kernel counts for a process on macOS, such as GPU memory, and so understates a VM. Rejected.

@@ -343,7 +343,7 @@ struct Running {
 #[derive(Clone, Copy)]
 struct Ended {
     status: ExitStatus,
-    peak_memory: u64,
+    peak_memory: Option<u64>,
     peak_footprint: Option<u64>,
 }
 
@@ -490,7 +490,7 @@ impl Drop for Running {
 struct Waited {
     status: ExitStatus,
     elapsed: Duration,
-    peak_memory: u64,
+    peak_memory: Option<u64>,
     timed_out: bool,
     interrupted: bool,
 }
@@ -563,7 +563,7 @@ mod platform {
         if reaped == pid {
             Ok(Some(Ended {
                 status: ExitStatus::from_raw(status),
-                peak_memory: peak_bytes(&usage),
+                peak_memory: Some(peak_bytes(&usage)),
                 peak_footprint,
             }))
         } else if reaped == -1 {
@@ -1154,7 +1154,7 @@ mod platform {
         match child.try_wait()? {
             Some(status) => Ok(Some(Ended {
                 status,
-                peak_memory: counters(child)?.PeakWorkingSetSize as u64,
+                peak_memory: peak_after_end(child),
                 peak_footprint: None,
             })),
             None => Ok(None),
@@ -1166,7 +1166,7 @@ mod platform {
         let status = child.wait()?;
         Ok(Ended {
             status,
-            peak_memory: counters(child)?.PeakWorkingSetSize as u64,
+            peak_memory: peak_after_end(child),
             peak_footprint: None,
         })
     }
@@ -1316,8 +1316,17 @@ mod platform {
         }
     }
 
-    /// The memory counters of the process, which stay readable after it exits while its handle is
-    /// open.
+    /// The peak working set of a child that has ended, or `None` when the system no longer gives
+    /// it. Windows keeps the counters while the handle is open; Wine loses them once it has reaped
+    /// the process, and then refuses them or gives zero, which is no figure (ADR k6dh).
+    fn peak_after_end(child: &Child) -> Option<u64> {
+        counters(child)
+            .ok()
+            .map(|counters| counters.PeakWorkingSetSize as u64)
+            .filter(|&peak| peak > 0)
+    }
+
+    /// The memory counters of the process.
     fn counters(child: &Child) -> io::Result<PROCESS_MEMORY_COUNTERS> {
         let mut counters: PROCESS_MEMORY_COUNTERS = unsafe { std::mem::zeroed() };
         let size = u32::try_from(std::mem::size_of::<PROCESS_MEMORY_COUNTERS>()).unwrap_or(0);

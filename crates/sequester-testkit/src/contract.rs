@@ -207,7 +207,11 @@ pub fn a_command_whose_output_is_discarded_keeps_none(subject: &dyn Subject) {
     let execution = program(subject).execute(&start, None).expect("it starts");
     assert_eq!(execution.code, Some(3));
     assert!(execution.stdout.is_empty(), "{execution:?}");
-    assert!(execution.peak_memory > 0, "{execution:?}");
+    assert_ne!(
+        execution.peak_memory,
+        Some(0),
+        "a figure the system cannot give is absent, never zero: {execution:?}"
+    );
 }
 
 /// A streamed command whose standard output is discarded hands the caller nothing (ADR k6dh).
