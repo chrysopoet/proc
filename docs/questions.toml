@@ -1,2 +1,10 @@
 # Questions, open and answered. Each question is about one ADR (`adr`) or one plan item (`item`). An answered entry has a date (`answered`) and says where the answer is recorded (`answer_in`).
 
+
+[[question]]
+id = "Q1"
+adr = "k6dh"
+state = "open"
+text = '''
+**Owner: the peak memory of a program on Windows when the system no longer gives it.** The Windows adapter reads `PeakWorkingSetSize` with `GetProcessMemoryInfo` after the program has ended, and fails with a machine error when the read is refused. Windows keeps the counters of an ended process while its handle is open; Wine 10.0, which crosscheck runs the Windows tests under, does not once it has reaped the process. Measured on 2026-12-14 in crosscheck's Wine image: after `TerminateJobObject`, 37 of 90 reads gave zero and 3 of 90 were refused; after a normal exit, 120 of 120 were read. Wine's `get_process_vm_counters` reads `/proc/<pid>/status`. So sequester's contract tests of a stopped service fail under Wine some of the time, and a figure of zero can be reported. Options: (a) `peak_memory` becomes optional, absent when the system refuses it or gives zero for an ended process, as "a figure a system cannot give is absent, never zero" says; a breaking change for every caller. (b) The adapter also reads the peak at each poll, and gives the largest read when the last one is refused; a lower bound, and still nothing when the program ends before the first poll. (c) No change; the Wine run stays unreliable for these tests. Recommended: (a), the only one that never reports a figure the system did not give.
+'''
