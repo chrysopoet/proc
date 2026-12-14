@@ -4,7 +4,7 @@ sequester runs a program and keeps watch over it. It starts the program, waits u
 
 Part of the [chrysopoet](https://github.com/chrysopoet) family.
 
-Stage: incubating (the interface may still change).
+Stage: incubating.
 
 ## Why sequester
 
