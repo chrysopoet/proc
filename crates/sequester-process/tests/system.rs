@@ -11,7 +11,8 @@ use std::time::Duration;
 use sequester::{Program, Start};
 use sequester_process::System;
 
-/// The real system, described for the contract with small shell scripts.
+/// The real system, described for the contract with small shell scripts, and with this test program
+/// itself for the child that holds memory.
 struct Real;
 
 #[cfg(unix)]
@@ -77,38 +78,60 @@ impl sequester_testkit::contract::Subject for Real {
         shell(&format!("echo {stdout}& ping -n 31 127.0.0.1 > nul"))
     }
 
-    #[cfg(unix)]
+    /// This test program again, as a parent that starts it once more as the child that holds the
+    /// memory ([`holds_memory_in_a_child_when_asked`]). It needs no shell, so it runs the same on
+    /// every system, Wine included, whose `powershell` only prints its arguments.
     fn holds_in_a_child(&self, megabytes: u64, ready: &std::path::Path) -> Start {
-        // The child's script comes as an argument, so it needs no second level of quoting.
-        let child = format!(
-            "x=$(head -c {} /dev/zero | tr '\\0' a); test -n \"$x\"; touch \"$0\"; while :; do sleep 1; done",
-            megabytes * 1_048_576
-        );
-        Start::new("sh")
-            .args(["-c", "sh -c \"$1\" \"$0\" & wait"])
-            .arg(ready.as_os_str())
-            .arg(child)
-    }
-
-    #[cfg(windows)]
-    fn holds_in_a_child(&self, megabytes: u64, ready: &std::path::Path) -> Start {
-        let child = format!(
-            "$x = 'a' * {}; New-Item -ItemType File -Path '{}' | Out-Null; while ($true) {{ Start-Sleep 1; $x.Length | Out-Null }}",
-            megabytes * 1_048_576,
-            ready.display()
-        );
-        Start::new("powershell").args([
-            "-NoProfile".to_string(),
-            "-Command".to_string(),
-            format!(
-                "Start-Process powershell -NoNewWindow -Wait -ArgumentList '-NoProfile','-Command',\"{}\"",
-                child.replace('\"', "`\"")
-            ),
-        ])
+        Start::new(std::env::current_exe().expect("the test program has a path"))
+            .args(CHILD_ROLE_ARGUMENTS)
+            .env(ROLE, "parent")
+            .env(MEGABYTES, megabytes.to_string())
+            .env(READY, ready.as_os_str())
     }
 }
 
 sequester_testkit::contract!(Real);
+
+/// The environment that tells this test program to act as the contract's child program.
+const ROLE: &str = "SEQUESTER_TEST_ROLE";
+const MEGABYTES: &str = "SEQUESTER_TEST_MEGABYTES";
+const READY: &str = "SEQUESTER_TEST_READY";
+/// The arguments that run only [`holds_memory_in_a_child_when_asked`] of this test program.
+const CHILD_ROLE_ARGUMENTS: [&str; 4] = [
+    "holds_memory_in_a_child_when_asked",
+    "--exact",
+    "--ignored",
+    "--nocapture",
+];
+
+/// The child program of `holds_in_a_child`, run by the contract and never alone. As the parent, it
+/// starts itself as the holder and waits for it. As the holder, it fills the memory, creates the
+/// ready file and runs until it is stopped.
+#[test]
+#[ignore = "the contract runs it as a child program"]
+fn holds_memory_in_a_child_when_asked() {
+    let Ok(role) = std::env::var(ROLE) else {
+        return;
+    };
+    let me = std::env::current_exe().expect("the test program has a path");
+    if role == "parent" {
+        let status = std::process::Command::new(me)
+            .args(CHILD_ROLE_ARGUMENTS)
+            .env(ROLE, "holder")
+            .status()
+            .expect("the holder starts");
+        assert!(status.success(), "{status:?}");
+        return;
+    }
+    let megabytes: usize = std::env::var(MEGABYTES).unwrap().parse().unwrap();
+    // Written, not zeroed, so every page is the program's own and counted.
+    let held = std::hint::black_box(vec![b'a'; megabytes * 1_048_576]);
+    std::fs::File::create(std::env::var_os(READY).unwrap()).expect("the ready file is made");
+    loop {
+        std::thread::sleep(Duration::from_secs(1));
+        std::hint::black_box(held.len());
+    }
+}
 
 fn argv(items: &[&str]) -> Vec<OsString> {
     items.iter().map(OsString::from).collect()
