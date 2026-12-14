@@ -15,6 +15,7 @@ A `Program` that runs nothing. The program name says what it does, so a test can
 | `talk TEXT` | writes the text on standard output, then as `sleep`; streamed, the text is handed before the limit | as `sleep` |
 | `stubborn` | as `sleep` | runs; its stop fails |
 | `hold MEGABYTES FILE` | as `sleep` | creates the file, runs until stopped, and reports the megabytes as its group's memory |
+| `forgets` | exits 0 with no peak memory, as when the system no longer gives it | runs until stopped; its stop reports no peak memory |
 | `denied` | not allowed to start | not allowed to start |
 | anything else | not found | not found |
 

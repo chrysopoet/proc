@@ -43,16 +43,6 @@ The comparison that ADR s4fz names for the claimed advantage: on the same machin
 # --------------------------------------------------------------- later
 
 [[item]]
-id = "windows-peak-after-an-end"
-horizon = "next"
-title = "The peak memory of a program on Windows when the system no longer gives it"
-adr = ["k6dh"]
-blocked_by = ["Q1"]
-design = '''
-Waits for the owner's answer to Q1. Found by crosscheck on 2026-12-14: the Windows tests under Wine fail some of the time with `Machine(Access denied)` in the contract tests of a stopped service, and ledgerbook's spec tests fail with the same error from sequester (`command_not_started`) on commands that end by themselves, which a 120-run test while idle did not reproduce. ADR k6dh is approved, so the answer rewrites it in place and it goes back to the owner. If the answer is option (a), the change reaches ledgerbook and ampoule, and this item moves to the root plan with them named. Needs only this machine (crosscheck's Wine image); Windows itself is not verified.
-'''
-
-[[item]]
 id = "output-probe"
 horizon = "later"
 title = "A probe of the output: ready when the program prints a line"

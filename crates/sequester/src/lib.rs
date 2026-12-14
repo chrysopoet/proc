@@ -37,8 +37,9 @@ pub struct Execution {
     pub elapsed: Duration,
     /// Whether the time limit was reached and the command was stopped.
     pub timed_out: bool,
-    /// The largest resident memory of the command's own process, in bytes.
-    pub peak_memory: u64,
+    /// The largest resident memory of the command's own process, in bytes, or `None` when the
+    /// system no longer gives it once the command has ended (ADR k6dh).
+    pub peak_memory: Option<u64>,
     /// macOS only: the largest, over the samples taken while the command ran every 5 ms, of the
     /// physical footprint of the command's process and of every process below it by parent id.
     /// A lower bound of the tree's peak, as ADR k6dh states; `None` on other systems.
@@ -69,7 +70,8 @@ pub struct Reading {
 pub struct Stopped {
     /// The largest resident memory of the service's own process, from its start until it ended, in
     /// bytes. On macOS the kernel's figure also covers the processes it waited for (ADR k6dh).
-    pub peak_memory: u64,
+    /// `None` when the system no longer gives it once the service has ended.
+    pub peak_memory: Option<u64>,
     /// On macOS, the kernel's lifetime peak of the physical footprint of the service's own process,
     /// in bytes, as `/usr/bin/time -l` reports it. It counts the GPU memory the process held, which
     /// resident memory does not. `None` on every other system.

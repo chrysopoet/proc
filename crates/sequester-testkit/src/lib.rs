@@ -31,6 +31,7 @@ pub const FAKE_MEMORY: u64 = 1 << 20;
 /// | `say` | standard error | exits 0 | runs until stopped, with the text in its tail |
 /// | `stubborn` | | as `sleep` | runs; its stop fails |
 /// | `hold` | megabytes, a file | as `sleep` | creates the file, runs until stopped, and reports the megabytes as its group's memory |
+/// | `forgets` | | exits 0 with no peak memory, as when the system no longer gives it | runs until stopped; its stop reports no peak memory |
 /// | `denied` | | is not allowed to start | is not allowed to start |
 /// | anything else | | is not found | is not found |
 #[derive(Default)]
@@ -55,7 +56,9 @@ fn arg(start: &Start, index: usize) -> &str {
 
 fn refused(start: &Start) -> Option<Error> {
     let kind = match start.program().to_str() {
-        Some("exit" | "crash" | "sleep" | "say" | "stubborn" | "hold" | "talk") => return None,
+        Some("exit" | "crash" | "sleep" | "say" | "stubborn" | "hold" | "talk" | "forgets") => {
+            return None
+        }
         Some("denied") => io::ErrorKind::PermissionDenied,
         _ => io::ErrorKind::NotFound,
     };
@@ -85,7 +88,7 @@ impl Program for Fake {
             code,
             elapsed: Duration::ZERO,
             timed_out: false,
-            peak_memory: FAKE_MEMORY,
+            peak_memory: Some(FAKE_MEMORY),
             tree_peak_footprint: None,
         };
         let program = start.program().as_os_str();
@@ -95,6 +98,12 @@ impl Program for Fake {
         }
         if program == OsStr::new("crash") {
             return Ok(done(None, "", ""));
+        }
+        if program == OsStr::new("forgets") {
+            return Ok(Execution {
+                peak_memory: None,
+                ..done(Some(0), "", "")
+            });
         }
         if program == OsStr::new("say") {
             return Ok(done(Some(0), "", arg(start, 0)));
@@ -161,6 +170,7 @@ impl Program for Fake {
             ended,
             tail,
             stubborn: program == "stubborn",
+            forgets: program == "forgets",
             stopped: false,
             group_memory,
         }))
@@ -173,6 +183,8 @@ struct FakeService {
     ended: Option<Option<i32>>,
     tail: Vec<u8>,
     stubborn: bool,
+    /// Whether its stop reports no peak memory, as when the system no longer gives it.
+    forgets: bool,
     stopped: bool,
     /// What it reports as its group's peak resident memory, in bytes.
     group_memory: u64,
@@ -207,7 +219,7 @@ impl Service for FakeService {
         }
         self.stopped = true;
         Ok(Stopped {
-            peak_memory: FAKE_MEMORY,
+            peak_memory: (!self.forgets).then_some(FAKE_MEMORY),
             peak_footprint: None,
             group_peak_memory: Some(self.group_memory),
             group_peak_footprint: None,
@@ -264,6 +276,16 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn a_program_that_forgets_has_no_peak_memory_as_a_command_or_a_service() {
+        let execution = Fake::default()
+            .execute(&Start::new("forgets"), None)
+            .unwrap();
+        assert_eq!((execution.code, execution.peak_memory), (Some(0), None));
+        let mut service = Fake::default().start(&Start::new("forgets")).unwrap();
+        assert_eq!(service.stop().unwrap().peak_memory, None);
     }
 
     #[test]

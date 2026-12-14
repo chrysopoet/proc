@@ -202,7 +202,7 @@ mod tests {
     use std::rc::Rc;
 
     const NOTHING: Stopped = Stopped {
-        peak_memory: 7,
+        peak_memory: Some(7),
         peak_footprint: None,
         group_peak_memory: None,
         group_peak_footprint: None,
@@ -280,7 +280,7 @@ mod tests {
                 code: Some(0),
                 elapsed: Duration::ZERO,
                 timed_out: false,
-                peak_memory: 1,
+                peak_memory: Some(1),
                 tree_peak_footprint: None,
             })
         }

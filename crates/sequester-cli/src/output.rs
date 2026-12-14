@@ -25,6 +25,11 @@ pub fn json_text(value: &Json) -> String {
 }
 
 /// A byte count in the largest binary unit that keeps it at one or more.
+/// A peak memory in words, or that the system did not give it (ADR k6dh).
+fn peak(count: Option<u64>) -> String {
+    count.map_or_else(|| "unknown".to_string(), bytes)
+}
+
 fn bytes(count: u64) -> String {
     const UNITS: [&str; 4] = ["bytes", "KiB", "MiB", "GiB"];
     let mut value = count as f64;
@@ -83,8 +88,8 @@ fn stopped_json(stopped: &Stopped) -> serde_json::Map<String, Json> {
 
 /// What a stopped service used, in words: its own peak, and its group's when the system gives it.
 fn stopped_words(stopped: &Stopped) -> String {
-    let own = stopped.peak_footprint.unwrap_or(stopped.peak_memory);
-    let mut words = format!("peak memory {}", bytes(own));
+    let own = stopped.peak_footprint.or(stopped.peak_memory);
+    let mut words = format!("peak memory {}", peak(own));
     if let Some(group) = stopped.group_peak_footprint.or(stopped.group_peak_memory) {
         words.push_str(&format!(", its group {}", bytes(group)));
     }
@@ -100,7 +105,7 @@ pub fn ran(execution: &Execution, timeout: Option<Duration>) -> Answer {
             "sequester: {}, {:.3} s, peak memory {}\n",
             ended(execution, timeout),
             execution.elapsed.as_secs_f64(),
-            bytes(execution.peak_memory)
+            peak(execution.peak_memory)
         )),
         json: execution_json(execution),
         interrupted: false,
@@ -175,7 +180,7 @@ pub fn served_while(served: ServedWhile, timeout: Option<Duration>) -> Result<An
             "sequester: the command: {}, {:.3} s, peak memory {}; the server: {}\n",
             ended(&command, timeout),
             command.elapsed.as_secs_f64(),
-            bytes(command.peak_memory),
+            peak(command.peak_memory),
             stopped_words(&stopped)
         )),
         json: json!({
@@ -206,13 +211,13 @@ mod tests {
             code,
             elapsed: Duration::from_millis(1500),
             timed_out,
-            peak_memory: 2 << 20,
+            peak_memory: Some(2 << 20),
             tree_peak_footprint: None,
         }
     }
 
     const STOPPED: Stopped = Stopped {
-        peak_memory: 1 << 20,
+        peak_memory: Some(1 << 20),
         peak_footprint: None,
         group_peak_memory: Some(3 << 20),
         group_peak_footprint: None,
@@ -226,6 +231,23 @@ mod tests {
         assert!(report(execution(None, false)).contains("killed by a signal"));
         assert!(report(execution(None, true)).contains("time limit of 2.000 s"));
         assert!(report(execution(Some(0), false)).contains("peak memory 2.0 MiB"));
+    }
+
+    #[test]
+    fn a_peak_the_system_did_not_give_is_unknown_in_words_and_null_in_json() {
+        let unmeasured = Execution {
+            peak_memory: None,
+            ..execution(Some(0), false)
+        };
+        let answer = ran(&unmeasured, None);
+        assert!(answer.report.unwrap().contains("peak memory unknown"));
+        assert!(answer.json["peak_memory_bytes"].is_null());
+        let stopped = Stopped {
+            peak_memory: None,
+            ..STOPPED
+        };
+        assert!(stopped_words(&stopped).starts_with("peak memory unknown"));
+        assert!(stopped_json(&stopped)["peak_memory_bytes"].is_null());
     }
 
     #[test]
