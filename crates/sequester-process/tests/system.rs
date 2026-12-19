@@ -478,12 +478,13 @@ mod processes {
 
     #[test]
     fn the_time_of_a_short_command_is_not_a_multiple_of_the_period_of_the_wait() {
-        // With a period of 200 ms, a command of a few milliseconds is not timed at 200 ms.
-        let system = System::default().with_poll(Duration::from_millis(200));
-        for _ in 0..5 {
+        // With a period of 10 s, a command of a few milliseconds is not timed at 10 s. The bound
+        // is half the period, so a machine under load cannot fail it, and a wait that polled would.
+        let system = System::default().with_poll(Duration::from_secs(10));
+        for _ in 0..3 {
             let execution = system.execute(&shell("exit 0"), None).unwrap();
             assert!(
-                execution.elapsed < Duration::from_millis(150),
+                execution.elapsed < Duration::from_secs(5),
                 "{:?}",
                 execution.elapsed
             );
