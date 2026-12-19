@@ -11,36 +11,7 @@ use std::time::Duration;
 use sequester::{Error, NotReady, NotStarted, Unready};
 use sequester_probe::ProbeError;
 
-/// The table of error codes: one row per outcome a caller can match. It generates `code()`, the
-/// list `CODES` that `sequester schema` prints, and the examples the tests use. Its match lists
-/// every variant, so a new one without a row does not compile.
-macro_rules! error_codes {
-    ($( $($pat:pat_param)|+ => $code:literal, $exit:literal, $example:expr; )*) => {
-        impl CliError {
-            /// The error's identity, as `--json` reports it. Scripts match it; it does not change.
-            pub fn code(&self) -> &'static str {
-                match self {
-                    $( $($pat)|+ => $code, )*
-                }
-            }
-
-            /// The exit code: 0 is never an error's.
-            pub fn exit_code(&self) -> u8 {
-                match self {
-                    $( $($pat)|+ => $exit, )*
-                }
-            }
-        }
-
-        /// Every code the command can print.
-        pub const CODES: &[&str] = &[$($code),*];
-
-        #[cfg(test)]
-        fn examples() -> Vec<(CliError, &'static str)> {
-            vec![$( ($example, $code) ),*]
-        }
-    };
-}
+include!("../../../shared/error_codes.rs");
 
 #[derive(Debug)]
 pub enum CliError {
@@ -82,6 +53,7 @@ fn unready(reason: NotReady) -> CliError {
 }
 
 error_codes! {
+    CliError with exit;
     CliError::Usage(_) | CliError::Supervisor(Error::NoProgram) => "usage", 2, CliError::Usage("x".into());
     CliError::Probe(_) => "probe_invalid", 2, CliError::Probe(sequester_probe::NetProbe::parse("udp:53").unwrap_err());
     CliError::Supervisor(Error::NotStarted { reason: NotStarted::NotFound, .. }) => "program_not_found", 1, not_started(io::ErrorKind::NotFound);
