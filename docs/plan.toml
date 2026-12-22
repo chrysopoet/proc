@@ -42,15 +42,6 @@ design = '''
 The comparison that ADR s4fz names for the claimed advantage: on the same machine and input, against `process-wrap` with a readiness loop written by hand, against `hyperfine` for memory, and against `systemd-run --wait` on Linux. It also records how far the sum of peaks is from the cgroup's figure on the same runs.
 '''
 
-[[item]]
-id = "deadline-range"
-horizon = "next"
-title = "Reject unrepresentable deadlines before starting any child"
-adr = ["k6dh", "b3wp"]
-design = '''
-Replace silent saturation of minutes and hours with checked conversion and check the clock deadline. Exercise zero, overflow, the highest supported duration and malformed units in run and with. Invalid input must start neither server nor command.
-'''
-
 # --------------------------------------------------------------- later
 
 [[item]]
@@ -94,7 +85,6 @@ Show a stream matrix for run, ready and with in text and JSON. Distinguish forwa
 id = "readiness-diagnosis"
 horizon = "later"
 title = "Explain which part of the service deadline elapsed"
-after = ["deadline-range"]
 adr = ["k6dh", "b3wp"]
 design = '''
 Report time spent before readiness and remaining command time from one deadline. Distinguish never ready, ready then exited, command timed out and teardown failed. Test an immediate exit, a late successful probe and cancellation during startup with a controlled clock.
