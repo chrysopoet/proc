@@ -42,6 +42,15 @@ design = '''
 The comparison that ADR s4fz names for the claimed advantage: on the same machine and input, against `process-wrap` with a readiness loop written by hand, against `hyperfine` for memory, and against `systemd-run --wait` on Linux. It also records how far the sum of peaks is from the cgroup's figure on the same runs.
 '''
 
+[[item]]
+id = "deadline-range"
+horizon = "next"
+title = "Reject unrepresentable deadlines before starting any child"
+adr = ["k6dh", "b3wp"]
+design = '''
+Replace silent saturation of minutes and hours with checked conversion and check the clock deadline. Exercise zero, overflow, the highest supported duration and malformed units in run and with. Invalid input must start neither server nor command.
+'''
+
 # --------------------------------------------------------------- later
 
 [[item]]
@@ -60,4 +69,42 @@ title = "A process that leaves its group is stopped"
 adr = ["s4fz", "k6dh"]
 design = '''
 A process that leaves its group, for example with `setsid`, is not stopped on any system, and is counted only by macOS's `tree_peak_footprint`. Solved when a product needs it.
+'''
+
+[[item]]
+id = "outcome-guide"
+horizon = "later"
+title = "Separate supervisor success from child success"
+adr = ["s4fz", "k6dh"]
+design = '''
+Provide tested automation examples for nonzero child exit, timeout, signal termination, interruption and supervisor failure. Name the responsible phase and expose a consistent machine-readable end reason for run, run --ready and with while preserving documented process exits.
+'''
+
+[[item]]
+id = "channel-contract"
+horizon = "later"
+title = "Document and test where each program stream goes"
+after = ["outcome-guide"]
+adr = ["s4fz"]
+design = '''
+Show a stream matrix for run, ready and with in text and JSON. Distinguish forwarded, captured and discarded output. Handle forwarding failures explicitly, including the ignored stderr write of captured stdout. Exercise a closed receiver, arbitrary bytes and high output without contaminating the report.
+'''
+
+[[item]]
+id = "readiness-diagnosis"
+horizon = "later"
+title = "Explain which part of the service deadline elapsed"
+after = ["deadline-range"]
+adr = ["k6dh", "b3wp"]
+design = '''
+Report time spent before readiness and remaining command time from one deadline. Distinguish never ready, ready then exited, command timed out and teardown failed. Test an immediate exit, a late successful probe and cancellation during startup with a controlled clock.
+'''
+
+[[item]]
+id = "argument-boundaries"
+horizon = "later"
+title = "Make command boundaries predictable for scripts"
+adr = ["s4fz"]
+design = '''
+Document how the second separator divides server and command arguments, including a literal separator intended for a child. Give targeted errors for empty sides and preserve child flags such as --json. Test round trips for spaces, non-ASCII arguments and flag-like values.
 '''
