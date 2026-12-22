@@ -17,7 +17,10 @@ mod start;
 
 pub use error::{Error, NotStarted};
 pub use ready::{wait_ready, Probe, Readiness};
-pub use serve::{serve, serve_while, End, NotReady, Served, ServedWhile, Unready, Watch};
+pub use serve::{
+    serve, serve_traced, serve_while, serve_while_traced, End, NotReady, Phase, Served,
+    ServedWhile, Unready, Watch,
+};
 pub use start::{Start, Stderr, Stdout, DEFAULT_GRACE, TAIL_BYTES};
 
 use std::time::Duration;

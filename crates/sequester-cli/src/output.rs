@@ -63,12 +63,24 @@ fn ended(execution: &Execution, timeout: Option<Duration>) -> String {
 
 fn execution_json(execution: &Execution) -> Json {
     json!({
+        "phase":"command",
+        "reason":reason(execution),
         "exit_code": execution.code,
         "timed_out": execution.timed_out,
         "elapsed_ms": milliseconds(execution.elapsed),
         "peak_memory_bytes": execution.peak_memory,
         "tree_peak_footprint_bytes": execution.tree_peak_footprint,
     })
+}
+
+fn reason(execution: &Execution) -> &'static str {
+    if execution.timed_out {
+        "timed_out"
+    } else if execution.code.is_none() {
+        "signal"
+    } else {
+        "exited"
+    }
 }
 
 /// What a stopped service used, as JSON.
@@ -144,6 +156,19 @@ pub fn served(served: Served, timeout: Option<Duration>) -> Result<Answer, CliEr
     let mut json = stopped_json(&stopped);
     json.insert("ready_after_ms".into(), json!(milliseconds(ready_after)));
     json.insert("end".into(), json!(end_name));
+    json.insert("phase".into(), json!("service"));
+    json.insert(
+        "reason".into(),
+        json!(if end == End::Exited(None) {
+            "signal"
+        } else {
+            end_name
+        }),
+    );
+    json.insert(
+        "remaining_ms".into(),
+        json!(timeout.map(|limit| milliseconds(limit.saturating_sub(ready_after)))),
+    );
     json.insert("exit_code".into(), json!(exit_code));
     json.insert("elapsed_ms".into(), json!(milliseconds(elapsed)));
     Ok(Answer {
@@ -161,12 +186,13 @@ pub fn served(served: Served, timeout: Option<Duration>) -> Result<Answer, CliEr
 /// How `with` ended: the command, and the server it ran against, or the error of a server that was
 /// never ready.
 pub fn served_while(served: ServedWhile, timeout: Option<Duration>) -> Result<Answer, CliError> {
-    let (ready_after, command, stopped) = match served {
+    let (ready_after, command, command_limit, stopped) = match served {
         ServedWhile::Ran {
             ready_after,
             command,
+            command_limit,
             stopped,
-        } => (ready_after, command, stopped),
+        } => (ready_after, command, command_limit, stopped),
         ServedWhile::NotReady(unready) => {
             return Err(CliError::NotReady {
                 unready: Box::new(unready),
@@ -178,13 +204,16 @@ pub fn served_while(served: ServedWhile, timeout: Option<Duration>) -> Result<An
         text: String::new(),
         report: Some(format!(
             "sequester: the command: {}, {:.3} s, peak memory {}; the server: {}\n",
-            ended(&command, timeout),
+            ended(&command, command_limit),
             command.elapsed.as_secs_f64(),
             peak(command.peak_memory),
             stopped_words(&stopped)
         )),
         json: json!({
             "ready_after_ms": milliseconds(ready_after),
+            "remaining_ms":command_limit.map(milliseconds),
+            "phase":"command",
+            "reason":reason(&command),
             "command": execution_json(&command),
             "server": Json::Object(stopped_json(&stopped)),
         }),

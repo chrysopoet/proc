@@ -50,12 +50,33 @@ sequester: stopped at its time limit of 1.000 s, 1.001 s, peak memory 1.1 MiB
   "elapsed_ms": 1001.391167,
   "exit_code": null,
   "peak_memory_bytes": 1146880,
+  "phase": "command",
+  "reason": "timed_out",
   "timed_out": true,
   "tree_peak_footprint_bytes": 1163504
 }
 ```
 
 A server is watched with `run --ready`, and kept for as long as a command runs with `with`. `sequester --help` shows both.
+
+### Automate a run
+
+Check the supervisor exit status first. Exit 0 means a report is available. For child success require `reason == "exited"` and `exit_code == 0` (under `command` for `with`). For example, `sequester --json run -- sh -c 'exit 3'` reports child code 3 with supervisor status 0. On Unix `sh -c 'kill -TERM $$'` as the child reports `signal`. A deadline reports `timed_out`.
+
+Exit 1 means supervision or delivery failed, 2 means invalid input, 3 means the service never became ready, 130 means interruption and 141 means a broken output pipe. For example, `sequester --json run -- missing-program` reports `program_not_found`. On Ctrl-C after readiness, `run --ready` emits the usage report with reason `interrupted`. During startup check the error's `phase` and `reason` on stderr. A teardown failure has phase `teardown`.
+
+| Mode | Child stdout in text mode | Child stdout with `--json` | Child stderr |
+| --- | --- | --- | --- |
+| `run` | Inherited | Captured then copied to stderr | Inherited |
+| `run --ready` | Inherited | Discarded | Inherited |
+| `with` server | Discarded | Discarded | Captured tail on readiness failure |
+| `with` command | Inherited | Captured then copied to stderr | Inherited |
+
+JSON results occupy stdout. Text reports and readiness progress go to stderr. Treat that stream as bytes. A failed copy can leave valid JSON on stdout and still give a nonzero supervisor exit.
+
+In `with --ready tcp:8080 -- server -- client --json --`, the first separator begins the server, the second begins the command, and the final two tokens belong to the client. To pass a literal separator to the server use `with --ready tcp:8080 --server-argc 3 -- server -- 'two words' -- client`. The count includes the executable. No shell is added.
+
+`ready_after_ms` and `remaining_ms` share one deadline from server start. The latter is null without a limit. A probe that finishes too late cannot start the command. A readiness error gives elapsed time before cleanup. See [the process examples](crates/sequester-cli/tests/cli.rs) and [controlled deadline tests](crates/sequester/src/ready.rs).
 
 ## Explore further
 

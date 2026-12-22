@@ -78,6 +78,8 @@ mod runs {
         let value = report(&sequester(&["run", "--json", "--", "sh", "-c", "exit 3"]));
         assert_matches("run", &value);
         assert_eq!(value["exit_code"], 3);
+        assert_eq!(value["phase"], "command");
+        assert_eq!(value["reason"], "exited");
         assert_eq!(value["timed_out"], false);
     }
 
@@ -94,7 +96,40 @@ mod runs {
         ]));
         assert_matches("run", &value);
         assert_eq!(value["timed_out"], true);
+        assert_eq!(value["reason"], "timed_out");
         assert!(value["exit_code"].is_null());
+    }
+
+    #[test]
+    fn signal_exit_and_binary_output_are_not_supervisor_failures() {
+        let output = sequester(&[
+            "run",
+            "--json",
+            "--",
+            "sh",
+            "-c",
+            "printf '\\377'; dd if=/dev/zero bs=1024 count=128 2>/dev/null; kill -TERM $$",
+        ]);
+        let value = report(&output);
+        assert_matches("run", &value);
+        assert_eq!(value["reason"], "signal");
+        assert_eq!(output.stderr.first(), Some(&255));
+        assert!(output.stderr.len() > 128 * 1024);
+    }
+
+    #[test]
+    fn a_closed_forwarding_receiver_preserves_the_report_but_exits_141() {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let output = Command::new(env!("CARGO_BIN_EXE_sequester"))
+            .args(["run", "--json", "--", "sh", "-c", "printf hello"])
+            .stderr(writer)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(141));
+        let value: Json = serde_json::from_slice(&output.stdout).unwrap();
+        assert_matches("run", &value);
+        assert_eq!(value["exit_code"], 0);
     }
 
     #[test]
@@ -183,6 +218,13 @@ mod servers {
         let value = report(&output);
         assert_matches("run_ready", &value);
         assert_eq!(value["end"], "timed_out");
+        assert_eq!(value["phase"], "service");
+        assert!(
+            (value["remaining_ms"].as_f64().unwrap() + value["ready_after_ms"].as_f64().unwrap()
+                - 500.)
+                .abs()
+                < 0.01
+        );
         assert!(value["ready_after_ms"].as_f64().unwrap() < 500.0);
         assert!(value["elapsed_ms"].as_f64().unwrap() >= 500.0);
         assert!(
@@ -209,6 +251,7 @@ mod servers {
         let value = report(&output);
         assert_matches("run_ready", &value);
         assert_eq!(value["end"], "exited");
+        assert_eq!(value["reason"], "exited");
         assert_eq!(value["exit_code"], 5);
     }
 
@@ -226,6 +269,9 @@ mod servers {
             "echo busy >&2; exit 4",
         ]);
         assert_eq!(json_error(&output, 3), "not_ready");
+        let value: Json = serde_json::from_str(stderr(&output).lines().last().unwrap()).unwrap();
+        assert_eq!(value["error"]["phase"], "readiness");
+        assert_eq!(value["error"]["exit_code"], 4);
     }
 
     #[test]
@@ -251,6 +297,33 @@ mod servers {
     }
 
     #[test]
+    fn command_timeout_spends_only_the_remaining_time() {
+        let (_listener, port) = answering_listener();
+        let probe = format!("http://127.0.0.1:{port}/health");
+        let out = sequester(&[
+            "--json",
+            "with",
+            "--ready",
+            &probe,
+            "--timeout",
+            "500ms",
+            "--",
+            "sleep",
+            "30",
+            "--",
+            "sleep",
+            "30",
+        ]);
+        let value = report(&out);
+        assert_matches("with", &value);
+        assert_eq!(value["reason"], "timed_out");
+        assert!(
+            value["remaining_ms"].as_f64().unwrap() + value["ready_after_ms"].as_f64().unwrap()
+                <= 500.01
+        );
+    }
+
+    #[test]
     fn a_command_runs_while_the_server_is_kept_and_both_are_reported() {
         let (_listener, port) = answering_listener();
         let probe = format!("http://127.0.0.1:{port}/");
@@ -272,6 +345,8 @@ mod servers {
         let value = report(&output);
         assert_matches("with", &value);
         assert_eq!(value["command"]["exit_code"], 6);
+        assert_eq!(value["phase"], "command");
+        assert!(value["remaining_ms"].as_f64().unwrap() <= 20000.0);
         // With --json the command's output is on standard error, and the report alone on standard
         // output.
         assert!(stderr(&output).contains("answered"), "{}", stderr(&output));

@@ -15,7 +15,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use clap::{Parser, Subcommand};
-use sequester::{serve, serve_while, Program, Start, Stderr, Stdout, Watch};
+use sequester::{serve_traced, serve_while_traced, Phase, Program, Start, Stderr, Stdout, Watch};
 use sequester_probe::NetProbe;
 use sequester_process::System;
 
@@ -97,6 +97,9 @@ enum Command {
         /// A number with ms, s, m or h. Without it, there is no limit.
         #[arg(long, value_parser = parse_duration)]
         timeout: Option<Duration>,
+        /// Count server tokens including the program when the server also needs a literal --.
+        #[arg(long)]
+        server_argc: Option<usize>,
         /// The server and its arguments, then --, then the command and its arguments.
         #[arg(required = true, last = true, value_name = "SERVER -- COMMAND")]
         argv: Vec<OsString>,
@@ -138,25 +141,27 @@ fn main() -> ExitCode {
         Err(error) => return parse_failure(error, wants_json(std::env::args_os())),
     };
     let as_json = cli.json;
-    match run(cli.command, as_json) {
+    let mut phase = Phase::Input;
+    let mut delivery = Ok(());
+    match run(cli.command, as_json, &mut phase, &mut delivery) {
         Ok(answer) => {
             if let Some(report) = &answer.report {
                 // Without --json the report is for people, beside the program's own output.
-                let _ = io::stderr().write_all(report.as_bytes());
+                delivery = delivery.and_then(|()| forward(report.as_bytes()));
             }
             let written = if as_json {
                 write_out(&output::json_text(&answer.json))
             } else {
                 write_out(&answer.text)
             };
-            match (written, answer.interrupted) {
+            match (written.and(delivery), answer.interrupted) {
                 (Ok(()), true) => ExitCode::from(EXIT_INTERRUPTED),
                 (Ok(()), false) => ExitCode::SUCCESS,
                 (Err(code), _) => ExitCode::from(code),
             }
         }
         Err(error) => {
-            report(&error, as_json);
+            report(&error, as_json, phase);
             ExitCode::from(error.exit_code())
         }
     }
@@ -179,10 +184,32 @@ fn write_out(text: &str) -> Result<(), u8> {
 }
 
 /// One line on standard error: `sequester: <message>`, or a JSON object with the error's code.
-fn report(error: &CliError, as_json: bool) {
+fn report(error: &CliError, as_json: bool, phase: Phase) {
+    let phase = match phase {
+        Phase::Input => "input",
+        Phase::Start => "start",
+        Phase::Readiness => "readiness",
+        Phase::Service => "service",
+        Phase::Command => "command",
+        Phase::Teardown => "teardown",
+        Phase::Delivery => "delivery",
+    };
     let line = if as_json {
-        serde_json::json!({ "error": { "code": error.code(), "message": error.to_string() } })
-            .to_string()
+        let mut body = serde_json::json!({"code":error.code(),"message":error.to_string(),"phase":phase,"reason":error.code()});
+        if let CliError::NotReady { unready, limit } = error {
+            let (reason, code) = match unready.reason {
+                sequester::NotReady::TimedOut => ("timed_out", None),
+                sequester::NotReady::Exited(Some(n)) => ("exited", Some(n)),
+                sequester::NotReady::Exited(None) => ("signal", None),
+            };
+            body["reason"] = reason.into();
+            body["exit_code"] = serde_json::json!(code);
+            body["elapsed_ms"] = serde_json::json!(unready.elapsed.as_secs_f64() * 1000.);
+            body["remaining_ms"] = serde_json::json!(
+                limit.map(|d| d.saturating_sub(unready.elapsed).as_secs_f64() * 1000.)
+            );
+        }
+        serde_json::json!({"error":body}).to_string()
     } else {
         format!("sequester: {error}")
     };
@@ -221,7 +248,7 @@ fn parse_failure(error: clap::Error, as_json: bool) -> ExitCode {
             } else {
                 format!("{first}; see --help")
             };
-            report(&CliError::Usage(message), as_json);
+            report(&CliError::Usage(message), as_json, Phase::Input);
             ExitCode::from(2)
         }
     }
@@ -246,16 +273,34 @@ fn probe(text: &str) -> Result<NetProbe, CliError> {
 }
 
 /// Splits `with`'s arguments at the first `--`: the server, then the command.
-fn split_at_separator(argv: Vec<OsString>) -> Result<(Vec<OsString>, Vec<OsString>), CliError> {
-    let at = argv.iter().position(|arg| arg == "--").ok_or_else(|| {
-        CliError::Usage("`with` needs a server, then --, then a command; see --help".to_string())
-    })?;
+fn split_at_separator(
+    argv: Vec<OsString>,
+    argc: Option<usize>,
+) -> Result<(Vec<OsString>, Vec<OsString>), CliError> {
+    let at = match argc {
+        Some(i) if argv.get(i).is_some_and(|s| s == "--") => i,
+        Some(_) => {
+            return Err(CliError::Usage(
+                "expected -- immediately after --server-argc tokens".into(),
+            ))
+        }
+        None => argv.iter().position(|arg| arg == "--").ok_or_else(|| {
+            CliError::Usage(
+                "`with` needs a server, then --, then a command; see --help".to_string(),
+            )
+        })?,
+    };
     let mut server = argv;
     let command = server.split_off(at + 1);
     server.pop();
-    if server.is_empty() || command.is_empty() {
+    if server.first().is_none_or(|a| a.is_empty()) {
         return Err(CliError::Usage(
-            "`with` needs a server, then --, then a command; see --help".to_string(),
+            "missing server before the second --".into(),
+        ));
+    }
+    if command.first().is_none_or(|a| a.is_empty()) {
+        return Err(CliError::Usage(
+            "missing command after the second --".into(),
         ));
     }
     Ok((server, command))
@@ -270,7 +315,25 @@ fn say_ready(after: Duration) {
     );
 }
 
-fn run(command: Command, as_json: bool) -> Result<output::Answer, CliError> {
+fn forward(bytes: &[u8]) -> Result<(), u8> {
+    let mut err = io::stderr().lock();
+    err.write_all(bytes)
+        .and_then(|()| err.flush())
+        .map_err(|e| {
+            if e.kind() == io::ErrorKind::BrokenPipe {
+                EXIT_OUTPUT_CLOSED
+            } else {
+                1
+            }
+        })
+}
+
+fn run(
+    command: Command,
+    as_json: bool,
+    phase: &mut Phase,
+    delivery: &mut Result<(), u8>,
+) -> Result<output::Answer, CliError> {
     // Without --json a command's output is ours, as it is written. With --json it is kept and
     // copied to standard error, so standard output carries only the report.
     let command_stdout = if as_json {
@@ -294,9 +357,10 @@ fn run(command: Command, as_json: bool) -> Result<output::Answer, CliError> {
             argv,
         } => {
             let start = Start::from_argv(&argv)?.stdout(command_stdout);
+            *phase = Phase::Command;
             let execution = System::new(interrupt_flag()).execute(&start, timeout)?;
             if as_json {
-                let _ = io::stderr().write_all(&execution.stdout);
+                *delivery = forward(&execution.stdout);
             }
             Ok(output::ran(&execution, timeout))
         }
@@ -308,7 +372,7 @@ fn run(command: Command, as_json: bool) -> Result<output::Answer, CliError> {
             let mut probe = probe(&ready)?;
             let start = Start::from_argv(&argv)?.stdout(command_stdout);
             let flag = interrupt_flag();
-            let served = serve(
+            let served = serve_traced(
                 &System::new(flag.clone()),
                 &start,
                 Watch {
@@ -318,20 +382,22 @@ fn run(command: Command, as_json: bool) -> Result<output::Answer, CliError> {
                     interrupted: &|| flag.load(Ordering::SeqCst),
                     on_ready: &mut say_ready,
                 },
+                phase,
             )?;
             output::served(served, timeout)
         }
         Command::With {
             ready,
             timeout,
+            server_argc,
             argv,
         } => {
             let mut probe = probe(&ready)?;
-            let (server, command) = split_at_separator(argv)?;
+            let (server, command) = split_at_separator(argv, server_argc)?;
             let server = Start::from_argv(&server)?.stderr(Stderr::Tail);
             let command = Start::from_argv(&command)?.stdout(command_stdout);
             let flag = interrupt_flag();
-            let served = serve_while(
+            let served = serve_while_traced(
                 &System::new(flag.clone()),
                 &server,
                 &command,
@@ -342,10 +408,11 @@ fn run(command: Command, as_json: bool) -> Result<output::Answer, CliError> {
                     interrupted: &|| flag.load(Ordering::SeqCst),
                     on_ready: &mut say_ready,
                 },
+                phase,
             )?;
             if as_json {
                 if let sequester::ServedWhile::Ran { command, .. } = &served {
-                    let _ = io::stderr().write_all(&command.stdout);
+                    *delivery = forward(&command.stdout);
                 }
             }
             output::served_while(served, timeout)
@@ -445,12 +512,22 @@ mod tests {
     fn with_splits_its_arguments_at_the_first_separator() {
         let args = |items: &[&str]| items.iter().map(OsString::from).collect::<Vec<_>>();
         let (server, command) =
-            split_at_separator(args(&["s", "-x", "--", "c", "--", "y"])).unwrap();
+            split_at_separator(args(&["s", "-x", "--", "c", "--", "y"]), None).unwrap();
+        let (literal, child) = split_at_separator(
+            args(&["s", "--", "two words", "--", "é", "--json", "--"]),
+            Some(3),
+        )
+        .unwrap();
+        assert_eq!(literal, args(&["s", "--", "two words"]));
+        assert_eq!(child, args(&["é", "--json", "--"]));
         assert_eq!(server, args(&["s", "-x"]));
         assert_eq!(command, args(&["c", "--", "y"]));
         for wrong in [&["s"][..], &["--", "c"], &["s", "--"]] {
             assert!(
-                matches!(split_at_separator(args(wrong)), Err(CliError::Usage(_))),
+                matches!(
+                    split_at_separator(args(wrong), None),
+                    Err(CliError::Usage(_))
+                ),
                 "{wrong:?}"
             );
         }
