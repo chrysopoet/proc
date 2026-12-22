@@ -88,6 +88,8 @@ pub enum ServedWhile {
         ready_after: Duration,
         /// How the command ended. Its time limit was what was left of the whole limit.
         command: Execution,
+        /// Actual budget passed to the command after startup.
+        command_limit: Option<Duration>,
         /// What the service used, including when it ended during the command.
         stopped: Stopped,
     },
@@ -95,16 +97,47 @@ pub enum ServedWhile {
     NotReady(Unready),
 }
 
+/// The last operation attempted during supervision, for reporting a failure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Phase {
+    /// Validate arguments.
+    Input,
+    /// Launch the service.
+    Start,
+    /// Probe the service.
+    Readiness,
+    /// Watch an already ready server.
+    Service,
+    /// Execute a command.
+    Command,
+    /// Stop the service and collect diagnostics.
+    Teardown,
+    /// Deliver captured output.
+    Delivery,
+}
+
 /// Starts `start` as a service, waits until `watch.probe` says it is ready, then watches it until
 /// it ends, `watch.limit` passes or `watch.interrupted` says so, and stops it. An interruption
 /// before it is ready is [`Error::Interrupted`]; one after is an [`End`], so what it used is kept.
-pub fn serve(program: &dyn Program, start: &Start, mut watch: Watch<'_>) -> Result<Served, Error> {
+pub fn serve(program: &dyn Program, start: &Start, watch: Watch<'_>) -> Result<Served, Error> {
+    serve_traced(program, start, watch, &mut Phase::Start)
+}
+
+/// As [`serve`], updating the phase even when supervision fails.
+pub fn serve_traced(
+    program: &dyn Program,
+    start: &Start,
+    mut watch: Watch<'_>,
+    phase: &mut Phase,
+) -> Result<Served, Error> {
+    *phase = Phase::Start;
     let since = Instant::now();
     let mut service = program.start(start)?;
-    let ready_after = match ready(service.as_mut(), since, &mut watch)? {
+    let ready_after = match ready(service.as_mut(), since, &mut watch, phase)? {
         Ok(after) => after,
         Err(unready) => return Ok(Served::NotReady(unready)),
     };
+    *phase = Phase::Service;
     let end = loop {
         if (watch.interrupted)() {
             break End::Interrupted;
@@ -117,6 +150,7 @@ pub fn serve(program: &dyn Program, start: &Start, mut watch: Watch<'_>) -> Resu
         }
         thread::sleep(watch.every);
     };
+    *phase = Phase::Teardown;
     let stopped = service.stop()?;
     Ok(Served::Ran {
         ready_after,
@@ -133,27 +167,50 @@ pub fn serve_while(
     program: &dyn Program,
     server: &Start,
     command: &Start,
-    mut watch: Watch<'_>,
+    watch: Watch<'_>,
 ) -> Result<ServedWhile, Error> {
+    serve_while_traced(program, server, command, watch, &mut Phase::Start)
+}
+
+/// As [`serve_while`], preserving the phase that failed.
+pub fn serve_while_traced(
+    program: &dyn Program,
+    server: &Start,
+    command: &Start,
+    mut watch: Watch<'_>,
+    phase: &mut Phase,
+) -> Result<ServedWhile, Error> {
+    *phase = Phase::Start;
     let since = Instant::now();
     // Dropping the service on an error stops it, so no path below leaves it running.
     let mut service = program.start(server)?;
-    let ready_after = match ready(service.as_mut(), since, &mut watch)? {
+    let ready_after = match ready(service.as_mut(), since, &mut watch, phase)? {
         Ok(after) => after,
         Err(unready) => return Ok(ServedWhile::NotReady(unready)),
     };
-    // A command is given at least a millisecond, so a limit used up by the wait still runs it to
-    // its stop and reports it, instead of a limit of zero.
-    let left = watch.limit.map(|limit| {
-        limit
-            .saturating_sub(since.elapsed())
-            .max(Duration::from_millis(1))
-    });
+    let left = watch
+        .limit
+        .map(|limit| limit.saturating_sub(since.elapsed()));
+    if (watch.interrupted)() {
+        return Err(Error::Interrupted);
+    }
+    *phase = Phase::Command;
+    if left == Some(Duration::ZERO) {
+        *phase = Phase::Teardown;
+        service.stop()?;
+        *phase = Phase::Command;
+        return Err(Error::Machine(std::io::Error::new(
+            std::io::ErrorKind::TimedOut,
+            "deadline expired before command start",
+        )));
+    }
     let command = program.execute(command, left)?;
+    *phase = Phase::Teardown;
     let stopped = service.stop()?;
     Ok(ServedWhile::Ran {
         ready_after,
         command,
+        command_limit: left,
         stopped,
     })
 }
@@ -163,7 +220,9 @@ fn ready(
     service: &mut dyn Service,
     since: Instant,
     watch: &mut Watch<'_>,
+    phase: &mut Phase,
 ) -> Result<Result<Duration, Unready>, Error> {
+    *phase = Phase::Readiness;
     let limit = watch.limit.unwrap_or(Duration::MAX);
     let reason = match wait_ready(
         service,
@@ -180,11 +239,15 @@ fn ready(
         Readiness::Exited { code } => NotReady::Exited(code),
         Readiness::NotReady => NotReady::TimedOut,
     };
+    let elapsed = since.elapsed();
+    *phase = Phase::Teardown;
     let stopped = service.stop()?;
+    let stderr_tail = service.tail()?;
+    *phase = Phase::Readiness;
     Ok(Err(Unready {
         reason,
-        elapsed: since.elapsed(),
-        stderr_tail: service.tail()?,
+        elapsed,
+        stderr_tail,
         stopped,
     }))
 }
@@ -212,6 +275,7 @@ mod tests {
     /// A service that runs for `runs` checks of its state, then exits with `code`. It counts
     /// its stops in `stops`, and its drops in `drops`.
     struct Counting {
+        stop_fails: bool,
         runs: usize,
         code: Option<i32>,
         stops: Rc<Cell<u32>>,
@@ -240,6 +304,9 @@ mod tests {
         }
         fn stop(&mut self) -> Result<Stopped, Error> {
             self.stops.set(self.stops.get() + 1);
+            if self.stop_fails {
+                return Err(Error::Machine(std::io::Error::other("stop failed")));
+            }
             Ok(NOTHING)
         }
     }
@@ -247,6 +314,7 @@ mod tests {
     /// A program whose services are [`Counting`], and whose commands exit 0 at once, or are
     /// interrupted when `interrupt` is set.
     struct Stub {
+        stop_fails: bool,
         runs: usize,
         code: Option<i32>,
         stops: Rc<Cell<u32>>,
@@ -258,6 +326,7 @@ mod tests {
     impl Stub {
         fn new(runs: usize) -> Stub {
             Stub {
+                stop_fails: false,
                 runs,
                 code: Some(4),
                 stops: Rc::new(Cell::new(0)),
@@ -286,6 +355,7 @@ mod tests {
         }
         fn start(&self, _: &Start) -> Result<Box<dyn Service>, Error> {
             Ok(Box::new(Counting {
+                stop_fails: self.stop_fails,
                 runs: self.runs,
                 code: self.code,
                 stops: self.stops.clone(),
@@ -356,18 +426,33 @@ mod tests {
     }
 
     #[test]
+    fn teardown_failure_is_identified_after_a_successful_command() {
+        let mut program = Stub::new(usize::MAX);
+        program.stop_fails = true;
+        let mut phase = Phase::Input;
+        let outcome = serve_while_traced(
+            &program,
+            &Start::new("server"),
+            &Start::new("client"),
+            watch(&mut |_: Duration| true, None, &|| false, &mut |_| {}),
+            &mut phase,
+        );
+        assert!(matches!(outcome, Err(Error::Machine(_))));
+        assert_eq!(phase, Phase::Teardown);
+    }
+
+    #[test]
     fn an_interruption_after_it_is_ready_keeps_what_it_used() {
         let program = Stub::new(usize::MAX);
         let asked = Cell::new(0);
-        // Not interrupted during the wait, which asks once; interrupted at the first watch.
-        let interrupted = || {
-            asked.set(asked.get() + 1);
-            asked.get() > 1
-        };
+        // Tie interruption to the readiness notification, independent of poll count.
+        let interrupted = || asked.get() > 0;
         let served = serve(
             &program,
             &Start::new("x"),
-            watch(&mut |_: Duration| true, None, &interrupted, &mut |_| {}),
+            watch(&mut |_: Duration| true, None, &interrupted, &mut |_| {
+                asked.set(1)
+            }),
         )
         .unwrap();
         assert!(

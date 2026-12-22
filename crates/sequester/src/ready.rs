@@ -48,6 +48,24 @@ pub fn wait_ready(
     every: Duration,
     interrupted: &dyn Fn() -> bool,
 ) -> Result<Readiness, Error> {
+    poll(
+        service,
+        probe,
+        || since.elapsed(),
+        limit,
+        every,
+        interrupted,
+    )
+}
+
+fn poll(
+    service: &mut dyn Service,
+    probe: &mut dyn Probe,
+    elapsed: impl Fn() -> Duration,
+    limit: Duration,
+    every: Duration,
+    interrupted: &dyn Fn() -> bool,
+) -> Result<Readiness, Error> {
     loop {
         if interrupted() {
             return Err(Error::Interrupted);
@@ -55,16 +73,22 @@ pub fn wait_ready(
         if let ServiceState::Exited(code) = service.state()? {
             return Ok(Readiness::Exited { code });
         }
-        let elapsed = since.elapsed();
-        if elapsed >= limit {
+        let before = elapsed();
+        if before >= limit {
             return Ok(Readiness::NotReady);
         }
-        if probe.ready(limit - elapsed) {
-            return Ok(Readiness::Ready {
-                after: since.elapsed(),
-            });
+        let ready = probe.ready(limit - before);
+        let after = elapsed();
+        if interrupted() {
+            return Err(Error::Interrupted);
         }
-        thread::sleep(every);
+        if after >= limit {
+            return Ok(Readiness::NotReady);
+        }
+        if ready {
+            return Ok(Readiness::Ready { after });
+        }
+        thread::sleep(every.min(limit - after));
     }
 }
 
@@ -112,6 +136,34 @@ mod tests {
     }
 
     const LONG: Duration = Duration::from_secs(60);
+
+    #[test]
+    fn a_probe_cannot_extend_the_deadline_or_ignore_cancellation() {
+        use std::cell::Cell;
+        for (elapsed, cancel) in [(59, false), (60, false), (61, false), (59, true)] {
+            let now = Cell::new(Duration::ZERO);
+            let cancelled = Cell::new(false);
+            let result = poll(
+                &mut running(),
+                &mut |_: Duration| {
+                    now.set(Duration::from_secs(elapsed));
+                    cancelled.set(cancel);
+                    true
+                },
+                || now.get(),
+                LONG,
+                Duration::ZERO,
+                &|| cancelled.get(),
+            );
+            if cancel {
+                assert!(matches!(result, Err(Error::Interrupted)));
+            } else if elapsed < 60 {
+                assert_eq!(result.unwrap(), Readiness::Ready { after: now.get() });
+            } else {
+                assert_eq!(result.unwrap(), Readiness::NotReady);
+            }
+        }
+    }
 
     #[test]
     fn a_probe_that_answers_ends_the_wait_as_ready() {

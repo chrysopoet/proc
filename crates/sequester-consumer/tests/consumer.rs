@@ -116,6 +116,7 @@ fn a_command_runs_against_a_server_that_is_kept_until_it_ends() {
             ready_after,
             command,
             stopped,
+            ..
         } => {
             assert_eq!(told, Some(ready_after));
             assert_eq!(command.code, Some(0));

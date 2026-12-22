@@ -39,7 +39,7 @@ pub fn document() -> Json {
     }
     let mut run_ready_required: Vec<&str> = STOPPED_REQUIRED.to_vec();
     run_ready_required.extend(["ready_after_ms", "end", "exit_code", "elapsed_ms"]);
-    json!({
+    let mut document = json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "sequester JSON interface",
         "description": "Every --json output of sequester, and what its commands read. `run` and `with` start the programs given after --, with no shell: a program may print anything, and with --json its standard output goes to sequester's standard error. `with` takes a server, then --, then a command. `--ready` takes a probe (input.ready_probe). A non-zero exit code of a program is in its report, not in sequester's exit code.",
@@ -81,5 +81,35 @@ pub fn document() -> Json {
                 } },
             "error": { "$ref": "#/$defs/error" },
         },
-    })
+    });
+    for path in [
+        "/$defs/execution",
+        "/outputs/run_ready",
+        "/outputs/with",
+        "/$defs/error/properties/error",
+    ] {
+        let shape = document.pointer_mut(path).expect("known report shape");
+        let error = path.ends_with("/error");
+        let properties = &mut shape["properties"];
+        properties["phase"] =
+            json!({"enum":["input","start","readiness","service","command","teardown","delivery"]});
+        properties["reason"] = if error {
+            json!({"type":"string"})
+        } else {
+            json!({"enum":["exited","signal","timed_out","interrupted"]})
+        };
+        if error {
+            properties["elapsed_ms"] = json!({"type":"number","minimum":0});
+            properties["exit_code"] = json!({"type":["integer","null"]});
+        }
+        if !path.ends_with("/execution") {
+            properties["remaining_ms"] = json!({"type":["number","null"],"minimum":0,"description":"Time left at readiness or command launch, null without a deadline."});
+        }
+        let required = shape["required"].as_array_mut().expect("required fields");
+        required.extend([json!("phase"), json!("reason")]);
+        if path.starts_with("/outputs/") {
+            required.push(json!("remaining_ms"));
+        }
+    }
+    document
 }

@@ -19,14 +19,48 @@
                 "interrupted"
               ]
             },
+            "elapsed_ms": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "exit_code": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
             "message": {
               "description": "For people; its wording may change.",
               "type": "string"
+            },
+            "phase": {
+              "enum": [
+                "input",
+                "start",
+                "readiness",
+                "service",
+                "command",
+                "teardown",
+                "delivery"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "remaining_ms": {
+              "description": "Time left at readiness or command launch, null without a deadline.",
+              "minimum": 0,
+              "type": [
+                "number",
+                "null"
+              ]
             }
           },
           "required": [
             "code",
-            "message"
+            "message",
+            "phase",
+            "reason"
           ],
           "type": "object"
         }
@@ -59,6 +93,25 @@
             "null"
           ]
         },
+        "phase": {
+          "enum": [
+            "input",
+            "start",
+            "readiness",
+            "service",
+            "command",
+            "teardown",
+            "delivery"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "exited",
+            "signal",
+            "timed_out",
+            "interrupted"
+          ]
+        },
         "timed_out": {
           "description": "Whether the time limit was reached, and the program and everything it started were stopped.",
           "type": "boolean"
@@ -77,7 +130,9 @@
         "timed_out",
         "elapsed_ms",
         "peak_memory_bytes",
-        "tree_peak_footprint_bytes"
+        "tree_peak_footprint_bytes",
+        "phase",
+        "reason"
       ],
       "type": "object"
     },
@@ -210,10 +265,37 @@
             "null"
           ]
         },
+        "phase": {
+          "enum": [
+            "input",
+            "start",
+            "readiness",
+            "service",
+            "command",
+            "teardown",
+            "delivery"
+          ]
+        },
         "ready_after_ms": {
           "description": "When the probe first said the program was ready, from its start, in milliseconds.",
           "minimum": 0,
           "type": "number"
+        },
+        "reason": {
+          "enum": [
+            "exited",
+            "signal",
+            "timed_out",
+            "interrupted"
+          ]
+        },
+        "remaining_ms": {
+          "description": "Time left at readiness or command launch, null without a deadline.",
+          "minimum": 0,
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
       "required": [
@@ -225,7 +307,10 @@
         "ready_after_ms",
         "end",
         "exit_code",
-        "elapsed_ms"
+        "elapsed_ms",
+        "phase",
+        "reason",
+        "remaining_ms"
       ],
       "type": "object"
     },
@@ -236,10 +321,37 @@
         "command": {
           "$ref": "#/$defs/execution"
         },
+        "phase": {
+          "enum": [
+            "input",
+            "start",
+            "readiness",
+            "service",
+            "command",
+            "teardown",
+            "delivery"
+          ]
+        },
         "ready_after_ms": {
           "description": "When the probe first said the server was ready, from its start, in milliseconds.",
           "minimum": 0,
           "type": "number"
+        },
+        "reason": {
+          "enum": [
+            "exited",
+            "signal",
+            "timed_out",
+            "interrupted"
+          ]
+        },
+        "remaining_ms": {
+          "description": "Time left at readiness or command launch, null without a deadline.",
+          "minimum": 0,
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "server": {
           "$ref": "#/$defs/stopped"
@@ -248,7 +360,10 @@
       "required": [
         "ready_after_ms",
         "command",
-        "server"
+        "server",
+        "phase",
+        "reason",
+        "remaining_ms"
       ],
       "type": "object"
     }
