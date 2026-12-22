@@ -24,6 +24,15 @@
 # --------------------------------------------------------------- next
 
 [[item]]
+id = "process-that-leaves-its-group"
+horizon = "next"
+title = "A process that leaves its group is stopped"
+adr = ["s4fz", "k6dh"]
+design = '''
+A process that leaves its group, for example with `setsid`, is not stopped on any system, and is counted only by macOS's `tree_peak_footprint`. Solved when a product needs it.
+'''
+
+[[item]]
 id = "tree-memory-from-cgroup"
 horizon = "next"
 title = "The memory of the tree on Linux, from the cgroup's memory.peak"
@@ -51,13 +60,4 @@ title = "A probe of the output: ready when the program prints a line"
 adr = ["s4fz"]
 design = '''
 Added when a product needs it. Until then a library caller gives its own `Probe`.
-'''
-
-[[item]]
-id = "process-that-leaves-its-group"
-horizon = "later"
-title = "A process that leaves its group is stopped"
-adr = ["s4fz", "k6dh"]
-design = '''
-A process that leaves its group, for example with `setsid`, is not stopped on any system, and is counted only by macOS's `tree_peak_footprint`. Solved when a product needs it.
 '''
