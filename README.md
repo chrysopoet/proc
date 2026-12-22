@@ -33,6 +33,8 @@ cargo install --path crates/sequester-cli    # puts `sequester` on your PATH
 
 ### Use
 
+Time limits take a positive whole number with `ms`, `s`, `m` or `h`. The command refuses a limit that exceeds the system clock's range before starting the program.
+
 Run a program with a time limit, then one that is stopped at its limit.
 
 ```sh

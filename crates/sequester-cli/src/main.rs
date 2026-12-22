@@ -115,16 +115,20 @@ fn parse_duration(text: &str) -> Result<Duration, String> {
     let number: u64 = number
         .parse()
         .map_err(|_| format!("'{text}' does not start with a whole number"))?;
+    let too_large = || format!("'{text}' exceeds the supported time limit on this system");
     let duration = match unit {
         "ms" => Duration::from_millis(number),
         "s" => Duration::from_secs(number),
-        "m" => Duration::from_secs(number.saturating_mul(60)),
-        "h" => Duration::from_secs(number.saturating_mul(3600)),
+        "m" => Duration::from_secs(number.checked_mul(60).ok_or_else(too_large)?),
+        "h" => Duration::from_secs(number.checked_mul(3600).ok_or_else(too_large)?),
         _ => return Err(format!("'{unit}' is not a unit; use ms, s, m or h")),
     };
     if duration.is_zero() {
         return Err("a time limit must be more than zero".to_string());
     }
+    std::time::Instant::now()
+        .checked_add(duration)
+        .ok_or_else(too_large)?;
     Ok(duration)
 }
 
@@ -411,6 +415,16 @@ mod tests {
         assert_eq!(parse_duration("2s"), Ok(Duration::from_secs(2)));
         assert_eq!(parse_duration("10m"), Ok(Duration::from_secs(600)));
         assert_eq!(parse_duration("1h"), Ok(Duration::from_secs(3600)));
+        for unit in ["m", "h"] {
+            let scale = if unit == "m" { 60 } else { 3600 };
+            let overflow = u64::MAX / scale + 1;
+            assert!(parse_duration(&format!("{overflow}{unit}")).is_err());
+        }
+        let largest = Duration::from_secs(u64::MAX);
+        assert_eq!(
+            parse_duration(&format!("{}s", u64::MAX)).is_ok(),
+            std::time::Instant::now().checked_add(largest).is_some()
+        );
         for wrong in ["10", "m", "1.5s", "10d", "0s", "-1s", ""] {
             assert!(parse_duration(wrong).is_err(), "{wrong}");
         }
