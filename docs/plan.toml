@@ -61,3 +61,11 @@ adr = ["s4fz"]
 design = '''
 Added when a product needs it. Until then a library caller gives its own `Probe`.
 '''
+
+[[item]]
+id = "compounder-execution"
+horizon = "later"
+title = "Propagate plan deadlines to supervised processes"
+design = '''
+Accept remaining time and cancellation from a host adapter and return exit cause and resource use. Cancel a fixture with descendants. Verify cleanup and distinguish timeout from an empty successful result. Exercise this optional adapter with a fixture for the Chrysopoet compounder-execution comparison.
+'''
