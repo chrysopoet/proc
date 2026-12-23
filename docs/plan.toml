@@ -54,6 +54,23 @@ The comparison that ADR s4fz names for the claimed advantage: on the same machin
 # --------------------------------------------------------------- later
 
 [[item]]
+id = "compounder-execution"
+horizon = "later"
+title = "Propagate plan deadlines to supervised processes"
+design = '''
+Accept remaining time and cancellation from a host adapter and return exit cause and resource use. Cancel a fixture with descendants. Verify cleanup and distinguish timeout from an empty successful result. Exercise this optional adapter with a fixture for the Chrysopoet compounder-execution comparison.
+'''
+
+[[item]]
+id = "exit-intervals"
+horizon = "later"
+title = "Report when a command really releases its resources"
+after = ["process-that-leaves-its-group"]
+design = '''
+Replay a child outliving its parent, a cancelled start and a normal process tree. Distinguish parent exit, last child exit and final sample coverage. A missing reading stays unknown. Consumers must not free a permit on the first exit alone.
+'''
+
+[[item]]
 id = "shared-peak"
 horizon = "later"
 title = "Distinguish charged memory from resident bytes across related processes"
@@ -68,12 +85,4 @@ title = "A probe of the output: ready when the program prints a line"
 adr = ["s4fz"]
 design = '''
 Added when a product needs it. Until then a library caller gives its own `Probe`.
-'''
-
-[[item]]
-id = "compounder-execution"
-horizon = "later"
-title = "Propagate plan deadlines to supervised processes"
-design = '''
-Accept remaining time and cancellation from a host adapter and return exit cause and resource use. Cancel a fixture with descendants. Verify cleanup and distinguish timeout from an empty successful result. Exercise this optional adapter with a fixture for the Chrysopoet compounder-execution comparison.
 '''
