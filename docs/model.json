@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "project": "sequester",
+  "github": "chrysopoet/sequester",
+  "managed_pages": true,
+  "types": {},
+  "records": {},
+  "outbox": {}
+}
