@@ -1,0 +1,5 @@
+area = "quality"
+
+[[claim]]
+id = "c1"
+text = "The fixture confirms the descendant has stopped after cancellation and that an unrelated control process remains alive."
