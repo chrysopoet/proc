@@ -21,6 +21,11 @@
 
 # ---- goals
 
+[[goal]]
+id = "tree-shutdown"
+title = "Stop descendants that leave the original process group"
+adr = "zq8g"
+
 # --------------------------------------------------------------- next
 
 [[item]]
@@ -28,6 +33,7 @@ id = "process-that-leaves-its-group"
 horizon = "next"
 title = "A process that leaves its group is stopped"
 adr = ["s4fz", "k6dh"]
+delivers = ["zq8g/c1"]
 design = '''
 A process that leaves its group, for example with `setsid`, is not stopped on any system, and is counted only by macOS's `tree_peak_footprint`. Solved when a product needs it.
 '''

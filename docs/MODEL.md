@@ -11,7 +11,8 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ## Goals
 
-No goal recorded.
+- **Current** · `tree-shutdown` Stop descendants that leave the original process group
+  - [ ] `zq8g/c1` The fixture confirms the descendant has stopped after cancellation and that an unrelated control process remains alive.
 
 ## Plan
 
