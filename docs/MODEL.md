@@ -11,8 +11,8 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ## Goals
 
-- **Current** · `tree-shutdown` Stop descendants that leave the original process group
-  - [ ] `zq8g/c1` The fixture confirms the descendant has stopped after cancellation and that an unrelated control process remains alive.
+- **Current** · `chrysopoet/sequester/tree-shutdown` Stop descendants that leave the original process group
+  - [ ] `chrysopoet/sequester/zq8g/c1` The fixture confirms the descendant has stopped after cancellation and that an unrelated control process remains alive.
 
 ## Plan
 
@@ -31,11 +31,11 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ## Decisions
 
-- [`s4fz` sequester: the process supervisor as its own product](adr/2026-12-07-145946-s4fz-sequester-the-process-supervisor.md#decision)
+- [`chrysopoet/sequester/s4fz` sequester: the process supervisor as its own product](adr/2026-12-07-145946-s4fz-sequester-the-process-supervisor.md#decision)
   > **Stage:** incubating.
-- [`k6dh` How a program is run, stopped and measured](adr/2026-12-07-215625-k6dh-how-a-program-is-run-stopped-and-measured.md#decision)
+- [`chrysopoet/sequester/k6dh` How a program is run, stopped and measured](adr/2026-12-07-215625-k6dh-how-a-program-is-run-stopped-and-measured.md#decision)
   > ### What to run
-- [`b3wp` A command's end is seen when it happens, and judged against the start-up floor](adr/2026-12-09-150644-b3wp-a-commands-end-is-seen-when-it-happens.md#decision)
+- [`chrysopoet/sequester/b3wp` A command's end is seen when it happens, and judged against the start-up floor](adr/2026-12-09-150644-b3wp-a-commands-end-is-seen-when-it-happens.md#decision)
   > ### The wait
-- [`zq8g` Stop descendants that leave the original process group](adr/2026-12-24-201728-zq8g-stop-descendants-that-leave-the-original-process-group.md#decision)
+- [`chrysopoet/sequester/zq8g` Stop descendants that leave the original process group](adr/2026-12-24-201728-zq8g-stop-descendants-that-leave-the-original-process-group.md#decision)
   > Verify shutdown with a controlled descendant that starts a separate session.

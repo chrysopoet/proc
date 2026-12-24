@@ -24,9 +24,9 @@ namespace = "chrysopoet/sequester"
 # ---- goals
 
 [[goal]]
-id = "tree-shutdown"
+id = "chrysopoet/sequester/tree-shutdown"
 title = "Stop descendants that leave the original process group"
-adr = "zq8g"
+adr = "chrysopoet/sequester/zq8g"
 
 # --------------------------------------------------------------- next
 
@@ -34,8 +34,8 @@ adr = "zq8g"
 id = "chrysopoet/sequester/process-that-leaves-its-group"
 horizon = "next"
 title = "A process that leaves its group is stopped"
-adr = ["s4fz", "k6dh"]
-delivers = ["zq8g/c1"]
+adr = ["chrysopoet/sequester/s4fz", "chrysopoet/sequester/k6dh"]
+delivers = ["chrysopoet/sequester/zq8g/c1"]
 design = '''
 A process that leaves its group, for example with `setsid`, is not stopped on any system, and is counted only by macOS's `tree_peak_footprint`. Solved when a product needs it.
 '''
@@ -44,7 +44,7 @@ A process that leaves its group, for example with `setsid`, is not stopped on an
 id = "chrysopoet/sequester/tree-memory-from-cgroup"
 horizon = "next"
 title = "The memory of the tree on Linux, from the cgroup's memory.peak"
-adr = ["s4fz", "k6dh"]
+adr = ["chrysopoet/sequester/s4fz", "chrysopoet/sequester/k6dh"]
 design = '''
 The first improvement over what exists. Where the program can use a cgroup, the group's figure is read from the cgroup's `memory.peak`, which is exact, and counts a process that left the group. Where it cannot, the figure stays the sum of each process's peak, an upper bound. The report says which of the two gave the figure, so a caller never compares unlike figures. The sum is not kept as the only figure on Linux: it is an upper bound, and the cgroup gives the exact peak where there is one.
 '''
@@ -53,7 +53,7 @@ The first improvement over what exists. Where the program can use a cgroup, the 
 id = "chrysopoet/sequester/comparison-with-alternatives"
 horizon = "next"
 title = "The comparison with the alternatives, recorded with ledgerbook"
-adr = ["s4fz"]
+adr = ["chrysopoet/sequester/s4fz"]
 after = ["chrysopoet/sequester/tree-memory-from-cgroup"]
 design = '''
 The comparison that ADR s4fz names for the claimed advantage: on the same machine and input, against `process-wrap` with a readiness loop written by hand, against `hyperfine` for memory, and against `systemd-run --wait` on Linux. It also records how far the sum of peaks is from the cgroup's figure on the same runs.
@@ -90,7 +90,7 @@ Replay two workers mapping the same file, a private dirty copy and staggered pea
 id = "chrysopoet/sequester/output-probe"
 horizon = "later"
 title = "A probe of the output: ready when the program prints a line"
-adr = ["s4fz"]
+adr = ["chrysopoet/sequester/s4fz"]
 design = '''
 Added when a product needs it. Until then a library caller gives its own `Probe`.
 '''

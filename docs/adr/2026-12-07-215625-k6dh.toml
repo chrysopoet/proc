@@ -1,2 +1,2 @@
 area = "design"
-needs = ["s4fz"]
+needs = ["chrysopoet/sequester/s4fz"]

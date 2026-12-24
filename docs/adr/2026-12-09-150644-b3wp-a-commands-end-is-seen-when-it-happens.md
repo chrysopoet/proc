@@ -1,4 +1,4 @@
-# ADR b3wp: A command's end is seen when it happens, and judged against the start-up floor
+# ADR chrysopoet/sequester/b3wp: A command's end is seen when it happens, and judged against the start-up floor
 
 ## Context
 
