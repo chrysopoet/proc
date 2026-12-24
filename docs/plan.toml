@@ -1,3 +1,5 @@
+namespace = "chrysopoet/sequester"
+
 # What is left to do. Work, not decisions and not current state: the decisions are in docs/adr/,
 # what is built is in the README.
 #
@@ -29,7 +31,7 @@ adr = "zq8g"
 # --------------------------------------------------------------- next
 
 [[item]]
-id = "process-that-leaves-its-group"
+id = "chrysopoet/sequester/process-that-leaves-its-group"
 horizon = "next"
 title = "A process that leaves its group is stopped"
 adr = ["s4fz", "k6dh"]
@@ -39,7 +41,7 @@ A process that leaves its group, for example with `setsid`, is not stopped on an
 '''
 
 [[item]]
-id = "tree-memory-from-cgroup"
+id = "chrysopoet/sequester/tree-memory-from-cgroup"
 horizon = "next"
 title = "The memory of the tree on Linux, from the cgroup's memory.peak"
 adr = ["s4fz", "k6dh"]
@@ -48,11 +50,11 @@ The first improvement over what exists. Where the program can use a cgroup, the 
 '''
 
 [[item]]
-id = "comparison-with-alternatives"
+id = "chrysopoet/sequester/comparison-with-alternatives"
 horizon = "next"
 title = "The comparison with the alternatives, recorded with ledgerbook"
 adr = ["s4fz"]
-after = ["tree-memory-from-cgroup"]
+after = ["chrysopoet/sequester/tree-memory-from-cgroup"]
 design = '''
 The comparison that ADR s4fz names for the claimed advantage: on the same machine and input, against `process-wrap` with a readiness loop written by hand, against `hyperfine` for memory, and against `systemd-run --wait` on Linux. It also records how far the sum of peaks is from the cgroup's figure on the same runs.
 '''
@@ -60,7 +62,7 @@ The comparison that ADR s4fz names for the claimed advantage: on the same machin
 # --------------------------------------------------------------- later
 
 [[item]]
-id = "compounder-execution"
+id = "chrysopoet/sequester/compounder-execution"
 horizon = "later"
 title = "Propagate plan deadlines to supervised processes"
 design = '''
@@ -68,16 +70,16 @@ Accept remaining time and cancellation from a host adapter and return exit cause
 '''
 
 [[item]]
-id = "exit-intervals"
+id = "chrysopoet/sequester/exit-intervals"
 horizon = "later"
 title = "Report when a command really releases its resources"
-after = ["process-that-leaves-its-group"]
+after = ["chrysopoet/sequester/process-that-leaves-its-group"]
 design = '''
 Replay a child outliving its parent, a cancelled start and a normal process tree. Distinguish parent exit, last child exit and final sample coverage. A missing reading stays unknown. Consumers must not free a permit on the first exit alone.
 '''
 
 [[item]]
-id = "shared-peak"
+id = "chrysopoet/sequester/shared-peak"
 horizon = "later"
 title = "Distinguish charged memory from resident bytes across related processes"
 design = '''
@@ -85,7 +87,7 @@ Replay two workers mapping the same file, a private dirty copy and staggered pea
 '''
 
 [[item]]
-id = "output-probe"
+id = "chrysopoet/sequester/output-probe"
 horizon = "later"
 title = "A probe of the output: ready when the program prints a line"
 adr = ["s4fz"]

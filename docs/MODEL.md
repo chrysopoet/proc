@@ -18,16 +18,16 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ### Next
 
-- `process-that-leaves-its-group` A process that leaves its group is stopped · ready
-- `tree-memory-from-cgroup` The memory of the tree on Linux, from the cgroup's memory.peak · ready
-- `comparison-with-alternatives` The comparison with the alternatives, recorded with ledgerbook · after `tree-memory-from-cgroup`
+- `chrysopoet/sequester/process-that-leaves-its-group` A process that leaves its group is stopped · ready
+- `chrysopoet/sequester/tree-memory-from-cgroup` The memory of the tree on Linux, from the cgroup's memory.peak · ready
+- `chrysopoet/sequester/comparison-with-alternatives` The comparison with the alternatives, recorded with ledgerbook · after `chrysopoet/sequester/tree-memory-from-cgroup`
 
 ### Later
 
-- `compounder-execution` Propagate plan deadlines to supervised processes
-- `exit-intervals` Report when a command really releases its resources · after `process-that-leaves-its-group`
-- `shared-peak` Distinguish charged memory from resident bytes across related processes
-- `output-probe` A probe of the output: ready when the program prints a line
+- `chrysopoet/sequester/compounder-execution` Propagate plan deadlines to supervised processes
+- `chrysopoet/sequester/exit-intervals` Report when a command really releases its resources · after `chrysopoet/sequester/process-that-leaves-its-group`
+- `chrysopoet/sequester/shared-peak` Distinguish charged memory from resident bytes across related processes
+- `chrysopoet/sequester/output-probe` A probe of the output: ready when the program prints a line
 
 ## Decisions
 
