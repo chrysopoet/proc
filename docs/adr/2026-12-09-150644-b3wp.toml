@@ -1,2 +1,2 @@
 area = "quality"
-needs = ["k6dh"]
+needs = ["chrysopoet/sequester/k6dh"]

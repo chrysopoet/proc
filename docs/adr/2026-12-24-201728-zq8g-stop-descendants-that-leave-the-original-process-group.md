@@ -1,4 +1,4 @@
-# ADR zq8g: Stop descendants that leave the original process group
+# ADR chrysopoet/sequester/zq8g: Stop descendants that leave the original process group
 
 ## Context
 

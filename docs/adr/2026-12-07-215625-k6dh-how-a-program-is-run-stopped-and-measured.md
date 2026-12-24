@@ -1,4 +1,4 @@
-# ADR k6dh: How a program is run, stopped and measured
+# ADR chrysopoet/sequester/k6dh: How a program is run, stopped and measured
 
 ## Context
 
