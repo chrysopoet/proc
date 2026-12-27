@@ -15,14 +15,8 @@ No goal recorded.
 
 ## Plan
 
-### Next
-
-- `chrysopoet/sequester/comparison-with-alternatives` The comparison with the alternatives, recorded with ledgerbook · ready
-  > Progress · Ledgerbook batch 20261227T010407-32ba at bd49876 on fresh ARM Linux guests completed three trials per tool. All nine workers exited. Readiness ranges overlap at 11.122–12.729 ms for Sequester and 6.388–12.292 ms for process-wrap. Every RSS sum exceeded the cgroup charge by 0.605 MiB. Hyperfine reported 25702400 bytes peak RSS on natural completion, a different metric. No speed ranking. The guest runs init.krun without a systemd manager. The systemd-run --wait arm remains open.
-
 ### Later
 
-- `chrysopoet/sequester/compounder-execution` Propagate plan deadlines to supervised processes
 - `chrysopoet/sequester/exit-intervals` Report when a command really releases its resources
 - `chrysopoet/sequester/shared-peak` Distinguish charged memory from resident bytes across related processes
 - `chrysopoet/sequester/output-probe` A probe of the output: ready when the program prints a line

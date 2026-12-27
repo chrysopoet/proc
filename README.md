@@ -1,6 +1,6 @@
 # sequester
 
-sequester runs a program and keeps watch over it. It starts the program, waits until a server is ready, and stops it and everything it started at a time limit, then reports how it ended, how long it took and its peak memory.
+sequester runs a program and keeps watch over it. It starts the program, waits until a server is ready, and stops its group at a time limit, then reports how it ended, how long it took and its peak memory.
 
 Part of the [chrysopoet](https://github.com/chrysopoet) family.
 
@@ -8,7 +8,8 @@ Stage: incubating.
 
 ## Why sequester
 
-- **It stops everything a program started.** When the program ends or reaches its time limit, every process it started is stopped with it.
+- **It stops the process group or job.** On macOS and Linux, cancellation also targets visible descendants of the live root. A process outside the group can escape if it was reparented, hidden or missed by the bounded scan.
+- **A host can pass its remaining budget.** Use `System::new(flag).execute_plan(&start, remaining)` to distinguish an exit, cancellation and deadline, even when output is empty.
 - **It runs a program with a time limit and reports the result.** The report gives how the program ended, how long it took and its peak memory.
 - **It waits for a server to be ready.** Readiness is checked over TCP or plain HTTP, and a command can run against the server until it ends.
 - **It can be used from a script or as a library.** Its results can be printed as JSON, and other programs can use its libraries with no command involved.

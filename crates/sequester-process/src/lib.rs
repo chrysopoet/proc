@@ -222,7 +222,35 @@ fn tail_of(file: &mut File) -> io::Result<Vec<u8>> {
 /// Where a streamed command's standard output is handed (ADR k6dh).
 type Sink<'a> = &'a mut dyn FnMut(&[u8]);
 
+/// Outcome for a caller passing the remaining budget of a larger plan.
+/// A missing execution means the command was never dispatched.
+#[derive(Debug)]
+pub enum PlanOutcome {
+    /// The process ended. Inspect its code even when stdout is empty.
+    Exited(Execution),
+    /// The host flag stopped dispatch or interrupted a running command.
+    Cancelled(Option<Execution>),
+    /// The remaining budget expired before dispatch or during execution.
+    Deadline(Option<Execution>),
+}
+
 impl System {
+    /// Run one authorized command using the host flag supplied to [System::new].
+    /// Setup spends the budget too. Cancellation wins a tie before dispatch.
+    /// After dispatch the usual wait checks exit first, then cancellation and
+    /// time at each poll. Reaping and cleanup can extend beyond the deadline.
+    /// Stopped executions retain resource readings but discard standard output.
+    pub fn execute_plan(&self, start: &Start, remaining: Duration) -> Result<PlanOutcome, Error> {
+        let began = Instant::now();
+        if self.interrupted.load(std::sync::atomic::Ordering::SeqCst) {
+            return Ok(PlanOutcome::Cancelled(None));
+        }
+        if remaining.is_zero() {
+            return Ok(PlanOutcome::Deadline(None));
+        }
+        self.supervise(start, Some(remaining), None, Some(began))
+    }
+
     /// Runs a command to its end. With `stdout`, its output is handed as it is written (ADR k6dh):
     /// at each poll of the wait, and once more after the command has ended.
     fn run(
@@ -231,12 +259,38 @@ impl System {
         limit: Option<Duration>,
         stdout: Option<Sink<'_>>,
     ) -> Result<Execution, Error> {
+        match self.supervise(start, limit, stdout, None)? {
+            PlanOutcome::Exited(run) | PlanOutcome::Deadline(Some(run)) => Ok(run),
+            PlanOutcome::Cancelled(_) => Err(Error::Interrupted),
+            PlanOutcome::Deadline(None) => unreachable!("only a plan checks before dispatch"),
+        }
+    }
+
+    fn supervise(
+        &self,
+        start: &Start,
+        limit: Option<Duration>,
+        stdout: Option<Sink<'_>>,
+        plan: Option<Instant>,
+    ) -> Result<PlanOutcome, Error> {
         let kind = match stdout {
             Some(_) => Kind::Streamed,
             None => Kind::Command,
         };
         let (mut command, mut outputs) = command(start, kind)?;
         let began = Instant::now();
+        let limit = if let (Some(since), Some(budget)) = (plan, limit) {
+            if self.interrupted.load(std::sync::atomic::Ordering::SeqCst) {
+                return Ok(PlanOutcome::Cancelled(None));
+            }
+            let left = budget.saturating_sub(began.duration_since(since));
+            if left.is_zero() {
+                return Ok(PlanOutcome::Deadline(None));
+            }
+            Some(left)
+        } else {
+            limit
+        };
         let (mut child, group) = platform::spawn(&mut command).map_err(Error::not_started)?;
         let root = child.id();
         // The largest footprint of the command's process tree at a sample (ADR k6dh).
@@ -271,10 +325,11 @@ impl System {
         each_poll();
         handed.map_err(Error::Machine)?;
         let waited = waited.map_err(Error::Machine)?;
-        if waited.interrupted {
+        if waited.interrupted && plan.is_none() {
             return Err(Error::Interrupted);
         }
-        let stdout = match (&mut outputs.stdout, waited.timed_out) {
+        let stopped = waited.timed_out || waited.interrupted;
+        let stdout = match (&mut outputs.stdout, stopped) {
             (Some(file), false) => whole(file).map_err(Error::Machine)?,
             _ => Vec::new(),
         };
@@ -282,18 +337,21 @@ impl System {
             Some(file) => tail_of(file).map_err(Error::Machine)?,
             None => Vec::new(),
         };
-        Ok(Execution {
+        let execution = Execution {
             stdout,
             stderr_tail,
-            code: if waited.timed_out {
-                None
-            } else {
-                waited.status.code()
-            },
+            code: if stopped { None } else { waited.status.code() },
             elapsed: waited.elapsed,
             timed_out: waited.timed_out,
             peak_memory: waited.peak_memory,
             tree_peak_footprint: tree_peak,
+        };
+        Ok(if waited.interrupted {
+            PlanOutcome::Cancelled(Some(execution))
+        } else if waited.timed_out {
+            PlanOutcome::Deadline(Some(execution))
+        } else {
+            PlanOutcome::Exited(execution)
         })
     }
 }
