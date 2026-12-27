@@ -72,7 +72,6 @@ Accept remaining time and cancellation from a host adapter and return exit cause
 id = "chrysopoet/sequester/exit-intervals"
 horizon = "later"
 title = "Report when a command really releases its resources"
-after = ["chrysopoet/sequester/process-that-leaves-its-group"]
 design = '''
 Replay a child outliving its parent, a cancelled start and a normal process tree. Distinguish parent exit, last child exit and final sample coverage. A missing reading stays unknown. Consumers must not free a permit on the first exit alone.
 '''

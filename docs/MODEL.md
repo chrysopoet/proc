@@ -25,7 +25,7 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 ### Later
 
 - `chrysopoet/sequester/compounder-execution` Propagate plan deadlines to supervised processes
-- `chrysopoet/sequester/exit-intervals` Report when a command really releases its resources · after `chrysopoet/sequester/process-that-leaves-its-group`
+- `chrysopoet/sequester/exit-intervals` Report when a command really releases its resources
 - `chrysopoet/sequester/shared-peak` Distinguish charged memory from resident bytes across related processes
 - `chrysopoet/sequester/output-probe` A probe of the output: ready when the program prints a line
 
