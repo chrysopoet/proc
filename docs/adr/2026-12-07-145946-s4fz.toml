@@ -1,1 +1,6 @@
 area = "product"
+
+[[claim]]
+id = "c1"
+check = "test crates/sequester-consumer/tests/consumer.rs::a_server_is_started_waited_for_watched_and_stopped"
+text = "A library consumer waits for readiness, reads positive resident memory and stops the running service."
