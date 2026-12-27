@@ -4,6 +4,12 @@ The core of sequester: the supervisor's types and ports ([ADR k6dh](../../docs/a
 
 ## Interface
 
+For callers with group monitoring, `timeline::Lifetime` distinguishes a
+cancelled start from a running tree. Hold the permit until `release_at` is
+known. Report the last resource sample separately. A parent exit or a quiet
+sample cannot establish that the group is empty. The caller must track all
+descendants and supply an independent end-of-group observation.
+
 | Item | Is |
 |---|---|
 | `Start` | What to run: a command line with no shell, its folder, its environment (inherited unless cleared), where its output goes, and the grace time of a stop |
