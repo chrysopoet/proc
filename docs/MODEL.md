@@ -17,8 +17,7 @@ No goal recorded.
 
 ### Next
 
-- `chrysopoet/sequester/tree-memory-from-cgroup` The memory of the tree on Linux, from the cgroup's memory.peak · ready
-- `chrysopoet/sequester/comparison-with-alternatives` The comparison with the alternatives, recorded with ledgerbook · after `chrysopoet/sequester/tree-memory-from-cgroup`
+- `chrysopoet/sequester/comparison-with-alternatives` The comparison with the alternatives, recorded with ledgerbook · ready
 
 ### Later
 
