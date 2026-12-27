@@ -1,0 +1,18 @@
+[package]
+name = "supervision-comparison"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "compare"
+path = "measurements/supervision/main.rs"
+
+[dependencies]
+sequester = { path = "../../crates/sequester" }
+sequester-process = { path = "../../crates/sequester-process" }
+process-wrap = { version = "=11.1.0", default-features = false, features = ["std", "process-group"] }
+serde_json = "1"
+tempfile = "3"

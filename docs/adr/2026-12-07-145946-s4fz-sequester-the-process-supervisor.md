@@ -89,7 +89,7 @@ Named under organisation ADR kftc.
 
 - **The claim to test:** one library that stops the whole tree, waits for readiness, and reports the memory of the tree, the same on macOS, Linux and Windows. It is claimed only for what a comparison shows.
 - **The comparison** is recorded with ledgerbook, on the same machine and input, against `process-wrap` with a readiness loop written by hand, against `hyperfine` for memory, and against `systemd-run --wait` on Linux. A claim that does not hold is dropped, not softened.
-- **A process that leaves its group,** for example with `setsid`, is not stopped on any system, and the group's figure leaves it out. Only on macOS is it counted, in a command's `tree_peak_footprint` (ADR k6dh), which finds descendants by parent process id. That difference between systems is documented.
+- **A process that leaves its group** stays outside group sums. A Linux service cgroup can still count it, as can sampled command footprint on macOS. On macOS and Linux, cancellation also targets visible descendants of the live root (ADR zq8g). A descendant can survive if reparented, inaccessible, born after the scan or beyond its bound.
 
 ### How the repositories work together
 

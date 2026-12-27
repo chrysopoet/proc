@@ -1,0 +1,17 @@
+spec = 1
+measurement = "sequester-supervision"
+group = "{tool}"
+command = ["sh", "-ec", 'exec smolvm machine run -v "$GUEST:/checks:ro" -- /checks/compare {tool}']
+repeat = 3
+timeout = "20s"
+order = "interleaved"
+
+[grid]
+tool = ["sequester", "process-wrap", "hyperfine"]
+
+[conditions]
+item = "chrysopoet/sequester/comparison-with-alternatives"
+workload = "8 MiB launcher, 24 MiB worker, 5 ms probe, 1 s natural lifetime"
+guest = "smolvm arm64 Linux, fresh cgroup v2 per guest"
+process_wrap = "11.1.0"
+hyperfine = "2.0.0"

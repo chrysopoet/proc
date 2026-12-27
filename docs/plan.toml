@@ -23,38 +23,14 @@ namespace = "chrysopoet/sequester"
 
 # ---- goals
 
-[[goal]]
-id = "chrysopoet/sequester/tree-shutdown"
-title = "Stop descendants that leave the original process group"
-adr = "chrysopoet/sequester/zq8g"
-
 # --------------------------------------------------------------- next
-
-[[item]]
-id = "chrysopoet/sequester/process-that-leaves-its-group"
-horizon = "next"
-title = "A process that leaves its group is stopped"
-adr = ["chrysopoet/sequester/s4fz", "chrysopoet/sequester/k6dh"]
-delivers = ["chrysopoet/sequester/zq8g/c1"]
-design = '''
-A process that leaves its group, for example with `setsid`, is not stopped on any system, and is counted only by macOS's `tree_peak_footprint`. Solved when a product needs it.
-'''
-
-[[item]]
-id = "chrysopoet/sequester/tree-memory-from-cgroup"
-horizon = "next"
-title = "The memory of the tree on Linux, from the cgroup's memory.peak"
-adr = ["chrysopoet/sequester/s4fz", "chrysopoet/sequester/k6dh"]
-design = '''
-The first improvement over what exists. Where the program can use a cgroup, the group's figure is read from the cgroup's `memory.peak`, which is exact, and counts a process that left the group. Where it cannot, the figure stays the sum of each process's peak, an upper bound. The report says which of the two gave the figure, so a caller never compares unlike figures. The sum is not kept as the only figure on Linux: it is an upper bound, and the cgroup gives the exact peak where there is one.
-'''
 
 [[item]]
 id = "chrysopoet/sequester/comparison-with-alternatives"
 horizon = "next"
 title = "The comparison with the alternatives, recorded with ledgerbook"
 adr = ["chrysopoet/sequester/s4fz"]
-after = ["chrysopoet/sequester/tree-memory-from-cgroup"]
+category = "experiment"
 design = '''
 The comparison that ADR s4fz names for the claimed advantage: on the same machine and input, against `process-wrap` with a readiness loop written by hand, against `hyperfine` for memory, and against `systemd-run --wait` on Linux. It also records how far the sum of peaks is from the cgroup's figure on the same runs.
 '''
@@ -73,7 +49,6 @@ Accept remaining time and cancellation from a host adapter and return exit cause
 id = "chrysopoet/sequester/exit-intervals"
 horizon = "later"
 title = "Report when a command really releases its resources"
-after = ["chrysopoet/sequester/process-that-leaves-its-group"]
 design = '''
 Replay a child outliving its parent, a cancelled start and a normal process tree. Distinguish parent exit, last child exit and final sample coverage. A missing reading stays unknown. Consumers must not free a permit on the first exit alone.
 '''

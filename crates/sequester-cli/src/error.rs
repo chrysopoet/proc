@@ -37,6 +37,7 @@ fn not_started(kind: io::ErrorKind) -> CliError {
 fn unready(reason: NotReady) -> CliError {
     CliError::NotReady {
         unready: Box::new(Unready {
+            tree_memory: None,
             reason,
             elapsed: Duration::from_secs(1),
             stderr_tail: b"address in use\n".to_vec(),

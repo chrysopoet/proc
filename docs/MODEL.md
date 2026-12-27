@@ -11,21 +11,19 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ## Goals
 
-- **Current** · `chrysopoet/sequester/tree-shutdown` Stop descendants that leave the original process group
-  - [ ] `chrysopoet/sequester/zq8g/c1` The fixture confirms the descendant has stopped after cancellation and that an unrelated control process remains alive.
+No goal recorded.
 
 ## Plan
 
 ### Next
 
-- `chrysopoet/sequester/process-that-leaves-its-group` A process that leaves its group is stopped · ready
-- `chrysopoet/sequester/tree-memory-from-cgroup` The memory of the tree on Linux, from the cgroup's memory.peak · ready
-- `chrysopoet/sequester/comparison-with-alternatives` The comparison with the alternatives, recorded with ledgerbook · after `chrysopoet/sequester/tree-memory-from-cgroup`
+- `chrysopoet/sequester/comparison-with-alternatives` The comparison with the alternatives, recorded with ledgerbook · ready
+  > Progress · Ledgerbook batch 20261227T010407-32ba at bd49876 on fresh ARM Linux guests completed three trials per tool. All nine workers exited. Readiness ranges overlap at 11.122–12.729 ms for Sequester and 6.388–12.292 ms for process-wrap. Every RSS sum exceeded the cgroup charge by 0.605 MiB. Hyperfine reported 25702400 bytes peak RSS on natural completion, a different metric. No speed ranking. The guest runs init.krun without a systemd manager. The systemd-run --wait arm remains open.
 
 ### Later
 
 - `chrysopoet/sequester/compounder-execution` Propagate plan deadlines to supervised processes
-- `chrysopoet/sequester/exit-intervals` Report when a command really releases its resources · after `chrysopoet/sequester/process-that-leaves-its-group`
+- `chrysopoet/sequester/exit-intervals` Report when a command really releases its resources
 - `chrysopoet/sequester/shared-peak` Distinguish charged memory from resident bytes across related processes
 - `chrysopoet/sequester/output-probe` A probe of the output: ready when the program prints a line
 
@@ -38,4 +36,4 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 - [`chrysopoet/sequester/b3wp` A command's end is seen when it happens, and judged against the start-up floor](adr/2026-12-09-150644-b3wp-a-commands-end-is-seen-when-it-happens.md#decision)
   > ### The wait
 - [`chrysopoet/sequester/zq8g` Stop descendants that leave the original process group](adr/2026-12-24-201728-zq8g-stop-descendants-that-leave-the-original-process-group.md#decision)
-  > Verify shutdown with a controlled descendant that starts a separate session.
+  > On macOS and Linux, before cancelling a live command or stopping a live service, follow parent links to find descendants outside its group. Check birth times and signal only individual processes. Verify interruption and service escalation…

@@ -154,6 +154,13 @@ fn the_time_a_command_took_is_reported() {
     assert!(execution.elapsed < Duration::from_secs(20));
 }
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn separate_session_shutdown() {
+    processes::cancellation_reaches_a_new_session_only_below_the_command();
+    processes::service_stop_escalates_for_a_new_session();
+}
+
 #[cfg(unix)]
 mod processes {
     use std::path::{Path, PathBuf};
@@ -538,6 +545,87 @@ mod processes {
             let error = system.execute(&shell("sleep 30"), None).unwrap_err();
             assert!(matches!(error, Error::Interrupted), "{how}: {error:?}");
         }
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[test]
+    fn detached_descendant() {
+        let Some(file) = std::env::var_os("SEQUESTER_DETACHED_FILE") else {
+            return;
+        };
+        // SAFETY: this test runs in a child started just for this session.
+        assert!(unsafe { libc::setsid() } > 0);
+        // SAFETY: only this fixture ignores the graceful stop, forcing escalation.
+        unsafe {
+            libc::signal(libc::SIGTERM, libc::SIG_IGN);
+        }
+        let allocation = vec![1u8; 12 << 20];
+        std::fs::write(file, std::process::id().to_string()).unwrap();
+        thread::sleep(Duration::from_secs(8));
+        std::hint::black_box(allocation);
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    fn new_session(file: &Path) -> Start {
+        Start::new("sh")
+            .args([
+                "-c",
+                r#""$1" --exact processes::detached_descendant & wait"#,
+                "sh",
+            ])
+            .arg(std::env::current_exe().unwrap())
+            .env("SEQUESTER_DETACHED_FILE", file)
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    pub(super) fn service_stop_escalates_for_a_new_session() {
+        let file = scratch("service-session").join("pid");
+        let mut service = System::default()
+            .start(&new_session(&file).grace(Duration::from_millis(100)))
+            .unwrap();
+        let pid = written_pid(&file);
+        let report = service.stop_with_memory().unwrap();
+        assert_eq!(report, service.stop_with_memory().unwrap());
+        #[cfg(target_os = "linux")]
+        match report.1 {
+            Some(sequester::TreeMemory::Cgroup(bytes)) => {
+                assert!(bytes >= 12 << 20);
+                assert!(std::env::var_os("SEQUESTER_EXPECT_SUM").is_none());
+            }
+            Some(sequester::TreeMemory::ResidentSum(bytes)) => {
+                assert_eq!(Some(bytes), report.0.group_peak_memory);
+                assert!(std::env::var_os("SEQUESTER_EXPECT_CGROUP").is_none());
+            }
+            other => panic!("missing tree memory: {other:?}"),
+        }
+        assert!(gone(pid));
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    pub(super) fn cancellation_reaches_a_new_session_only_below_the_command() {
+        let file = scratch("new-session").join("pid");
+        let start = new_session(&file);
+        let mut control = std::process::Command::new("sleep")
+            .arg("15")
+            .spawn()
+            .unwrap();
+        let flag = Arc::new(AtomicBool::new(false));
+        let setter = flag.clone();
+        let ready = thread::spawn(move || {
+            let pid = written_pid(&file);
+            setter.store(true, Ordering::SeqCst);
+            pid
+        });
+        let result = System::new(flag).execute(&start, Some(Duration::from_secs(6)));
+        let survived = control.try_wait().unwrap().is_none();
+        let _ = control.kill();
+        control.wait().unwrap();
+        assert!(survived);
+        assert!(matches!(result, Err(Error::Interrupted)), "{result:?}");
+        assert!(
+            gone(ready.join().unwrap()),
+            "detached child survived cancellation"
+        );
     }
 
     #[test]
