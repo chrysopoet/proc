@@ -30,6 +30,7 @@ id = "chrysopoet/sequester/comparison-with-alternatives"
 horizon = "next"
 title = "The comparison with the alternatives, recorded with ledgerbook"
 adr = ["chrysopoet/sequester/s4fz"]
+category = "experiment"
 design = '''
 The comparison that ADR s4fz names for the claimed advantage: on the same machine and input, against `process-wrap` with a readiness loop written by hand, against `hyperfine` for memory, and against `systemd-run --wait` on Linux. It also records how far the sum of peaks is from the cgroup's figure on the same runs.
 '''
