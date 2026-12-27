@@ -17,7 +17,6 @@ No goal recorded.
 
 ### Later
 
-- `chrysopoet/sequester/shared-peak` Distinguish charged memory from resident bytes across related processes
 - `chrysopoet/sequester/output-probe` A probe of the output: ready when the program prints a line
 
 ## Decisions
