@@ -26,7 +26,7 @@ Facts that limit the memory decision on macOS:
 
 ### Stops
 
-- **Every process ends with its start.** What a command leaves running when it ends is stopped. A time limit or a stop ends the whole group: on Unix SIGTERM to the group, then SIGKILL to what remains when the first process has ended or the grace time (5 s unless set) has passed. On Windows the job is ended at once.
+- **Shutdown.** Unix command exit cleans up the group. Interruption and timeout kill it immediately. Service stop sends SIGTERM and escalates to SIGKILL after root exit or the grace period. Before cancellation or service stop on macOS and Linux, walk up to 4,096 processes from the live root, signalling descendants outside the group individually. Check birth times and use pidfds on Linux when available. Without pidfds, PID reuse between check and signal remains possible. Windows ends the job at once.
 - **Interruption:** the caller passes a flag it sets on Ctrl-C. A wait ends, the group is stopped, and the call returns `Interrupted`.
 
 ### Readiness

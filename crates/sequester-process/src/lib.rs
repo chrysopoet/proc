@@ -1,6 +1,7 @@
 //! The process adapter of sequester (ADR k6dh): [`System`] implements the [`Program`] port on this
 //! machine. Every program is started in its own process group (a job object on Windows), so
-//! everything it starts ends with it, and an interruption or a time limit stops all of it. Output
+//! an interruption or a time limit stops the group. On macOS and Linux a cancellation also
+//! targets visible descendants that changed groups before the root exited. Output
 //! goes to files, never to pipes, so a process left holding one cannot hold the caller.
 //!
 //! Its `unsafe` code is in the `platform` module, with a comment on why each block is sound.
@@ -406,6 +407,10 @@ impl Running {
         // Read before the stop signal, while the group's processes still run (ADR k6dh).
         let group = platform::group_peaks(&self.group);
         if self.ended.is_none() {
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
+            let detached = platform::detached::Detached::below(self.child.id() as libc::pid_t);
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
+            detached.terminate();
             self.group.terminate();
             let deadline = Instant::now() + self.grace;
             while self.ended.is_none() && Instant::now() < deadline {
@@ -503,6 +508,9 @@ struct Waited {
 /// (`WNOWAIT`) and `proc_pid_rusage` after it has ended and before `wait4` reaps it.
 #[cfg(unix)]
 mod platform {
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    pub(super) mod detached;
+
     use std::io;
     use std::os::unix::process::{CommandExt, ExitStatusExt};
     use std::process::{Child, Command, ExitStatus};
@@ -613,7 +621,7 @@ mod platform {
     }
 
     /// The most processes one sample walks, so a sample has a bound however many there are (ADR k6dh).
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     const TREE_LIMIT: usize = 4096;
 
     /// The physical footprint now of `root` and of every process below it by parent id, summed
@@ -812,6 +820,13 @@ mod platform {
     }
 
     impl Group {
+        // Only before reaping. After the wait the root PID may belong to a stranger.
+        fn cancel(&self) {
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
+            drop(detached::Detached::below(self.0));
+            self.kill();
+        }
+
         /// Asks every process of the group to end.
         pub fn terminate(&self) {
             self.signal(libc::SIGTERM);
@@ -1014,10 +1029,10 @@ mod platform {
             }
             if !timed_out && !was_interrupted {
                 if interrupted.load(Ordering::SeqCst) {
-                    group.kill();
+                    group.cancel();
                     was_interrupted = true;
                 } else if limit.is_some_and(|limit| start.elapsed() >= limit) {
-                    group.kill();
+                    group.cancel();
                     timed_out = true;
                 }
             }

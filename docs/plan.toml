@@ -34,8 +34,7 @@ adr = "chrysopoet/sequester/zq8g"
 id = "chrysopoet/sequester/process-that-leaves-its-group"
 horizon = "next"
 title = "A process that leaves its group is stopped"
-adr = ["chrysopoet/sequester/s4fz", "chrysopoet/sequester/k6dh"]
-delivers = ["chrysopoet/sequester/zq8g/c1"]
+adr = ["chrysopoet/sequester/s4fz", "chrysopoet/sequester/k6dh", "chrysopoet/sequester/zq8g"]
 design = '''
 A process that leaves its group, for example with `setsid`, is not stopped on any system, and is counted only by macOS's `tree_peak_footprint`. Solved when a product needs it.
 '''

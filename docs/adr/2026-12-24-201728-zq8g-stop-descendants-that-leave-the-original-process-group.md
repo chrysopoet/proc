@@ -6,7 +6,7 @@ The work on “A process that leaves its group is stopped” needs a clear condi
 
 ## Decision
 
-Verify shutdown with a controlled descendant that starts a separate session.
+On macOS and Linux, before cancelling a live command or stopping a live service, follow parent links to find descendants outside its group. Check birth times and signal only individual processes. Verify interruption and service escalation with a child in a new session and an unrelated control. A descendant already reparented before the scan can escape.
 
 ## Consequences
 

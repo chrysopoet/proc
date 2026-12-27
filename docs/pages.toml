@@ -105,7 +105,7 @@ Named under organisation ADR kftc.
 
 - **The claim to test:** one library that stops the whole tree, waits for readiness, and reports the memory of the tree, the same on macOS, Linux and Windows. It is claimed only for what a comparison shows.
 - **The comparison** is recorded with ledgerbook, on the same machine and input, against `process-wrap` with a readiness loop written by hand, against `hyperfine` for memory, and against `systemd-run --wait` on Linux. A claim that does not hold is dropped, not softened.
-- **A process that leaves its group,** for example with `setsid`, is not stopped on any system, and the group's figure leaves it out. Only on macOS is it counted, in a command's `tree_peak_footprint` (ADR k6dh), which finds descendants by parent process id. That difference between systems is documented.
+- **A process that leaves its group** stays outside group accounting. On macOS and Linux, cancellation also targets visible descendants of the live root (ADR zq8g). A descendant can survive if reparented, inaccessible, born after the scan or beyond its bound. Only macOS includes such visible descendants in sampled tree footprint.
 
 ### How the repositories work together
 
@@ -216,7 +216,7 @@ body = """
 
 ### Stops
 
-- **Every process ends with its start.** What a command leaves running when it ends is stopped. A time limit or a stop ends the whole group: on Unix SIGTERM to the group, then SIGKILL to what remains when the first process has ended or the grace time (5 s unless set) has passed. On Windows the job is ended at once.
+- **Shutdown.** Unix command exit cleans up the group. Interruption and timeout kill it immediately. Service stop sends SIGTERM and escalates to SIGKILL after root exit or the grace period. Before cancellation or service stop on macOS and Linux, walk up to 4,096 processes from the live root, signalling descendants outside the group individually. Check birth times and use pidfds on Linux when available. Without pidfds, PID reuse between check and signal remains possible. Windows ends the job at once.
 - **Interruption:** the caller passes a flag it sets on Ctrl-C. A wait ends, the group is stopped, and the call returns `Interrupted`.
 
 ### Readiness
@@ -415,7 +415,7 @@ heading = """
 """
 body = """
 
-Verify shutdown with a controlled descendant that starts a separate session.
+On macOS and Linux, before cancelling a live command or stopping a live service, follow parent links to find descendants outside its group. Check birth times and signal only individual processes. Verify interruption and service escalation with a child in a new session and an unrelated control. A descendant already reparented before the scan can escape.
 
 """
 

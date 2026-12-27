@@ -38,4 +38,4 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 - [`chrysopoet/sequester/b3wp` A command's end is seen when it happens, and judged against the start-up floor](adr/2026-12-09-150644-b3wp-a-commands-end-is-seen-when-it-happens.md#decision)
   > ### The wait
 - [`chrysopoet/sequester/zq8g` Stop descendants that leave the original process group](adr/2026-12-24-201728-zq8g-stop-descendants-that-leave-the-original-process-group.md#decision)
-  > Verify shutdown with a controlled descendant that starts a separate session.
+  > On macOS and Linux, before cancelling a live command or stopping a live service, follow parent links to find descendants outside its group. Check birth times and signal only individual processes. Verify interruption and service escalation…
