@@ -23,21 +23,7 @@ namespace = "chrysopoet/sequester"
 
 # ---- goals
 
-[[goal]]
-id = "chrysopoet/sequester/tree-shutdown"
-title = "Stop descendants that leave the original process group"
-adr = "chrysopoet/sequester/zq8g"
-
 # --------------------------------------------------------------- next
-
-[[item]]
-id = "chrysopoet/sequester/process-that-leaves-its-group"
-horizon = "next"
-title = "A process that leaves its group is stopped"
-adr = ["chrysopoet/sequester/zq8g"]
-design = '''
-Verify separate-session command cancellation and service escalation under the process contract of ADRs s4fz and k6dh. Use the exact shutdown gate in zq8g.
-'''
 
 [[item]]
 id = "chrysopoet/sequester/tree-memory-from-cgroup"

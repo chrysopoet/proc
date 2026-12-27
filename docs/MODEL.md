@@ -11,14 +11,12 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ## Goals
 
-- **Current** · `chrysopoet/sequester/tree-shutdown` Stop descendants that leave the original process group
-  - [ ] `chrysopoet/sequester/zq8g/c1` The fixture confirms the descendant has stopped after cancellation and that an unrelated control process remains alive.
+No goal recorded.
 
 ## Plan
 
 ### Next
 
-- `chrysopoet/sequester/process-that-leaves-its-group` A process that leaves its group is stopped · ready
 - `chrysopoet/sequester/tree-memory-from-cgroup` The memory of the tree on Linux, from the cgroup's memory.peak · ready
 - `chrysopoet/sequester/comparison-with-alternatives` The comparison with the alternatives, recorded with ledgerbook · after `chrysopoet/sequester/tree-memory-from-cgroup`
 
