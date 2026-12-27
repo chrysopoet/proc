@@ -83,6 +83,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             service.kill()?;
             service.wait()?;
         }
+        "systemd" => {
+            let mut runner = Command::new("systemd-run")
+                .args([
+                    "--wait",
+                    "--unit=comparison",
+                    "--same-dir",
+                    "-p",
+                    "MemoryAccounting=yes",
+                ])
+                .arg(me)
+                .arg("service")
+                .spawn()?;
+            while ready().is_none() {
+                assert!(runner.try_wait()?.is_none() && began.elapsed() < LIMIT);
+                thread::sleep(POLL);
+            }
+            obs.push(reading(
+                "ready_ms",
+                began.elapsed().as_secs_f64() * 1000.,
+                "ms",
+            ));
+            // Read while the service is alive. Its transient cgroup disappears on exit.
+            let peak =
+                fs::read_to_string("/sys/fs/cgroup/system.slice/comparison.service/memory.peak")?
+                    .trim()
+                    .parse::<u64>()?;
+            assert!(peak >= 30 << 20 && runner.wait()?.success());
+            obs.push(reading("charge_at_ready", peak as f64, "bytes"));
+        }
         "hyperfine" => {
             let output = Command::new(me.with_file_name("hyperfine"))
                 .args([
