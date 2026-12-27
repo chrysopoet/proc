@@ -14,6 +14,20 @@ The adapter of the [`sequester`](../sequester/README.md) `Program` port on this 
 
 ## Memory
 
+`Service::stop_with_memory` returns the original `Stopped` and a labelled
+tree reading. Successful service reports expose it as `tree_memory` in JSON
+with `bytes` and `source`, or null when unavailable. The original sums remain
+available for comparison.
+
+On Linux with a delegated cgroup v2 memory controller, the child joins a
+fresh cgroup before exec. The kernel's `memory.peak` (`cgroup_v2`) includes
+charged cache and kernel memory and follows workers across session changes.
+Workers moving to another cgroup leave its accounting. If setup, attachment
+or reading fails, `resident_sum` sums readable group members' peak RSS at
+stop. Windows uses the resident sum and macOS uses `footprint_sum`. The
+sums can miss earlier exits and can combine peaks from different times.
+Compare readings only within a source.
+
 | Figure | macOS | Linux | Windows |
 |---|---|---|---|
 | Peak resident memory of the program's own process | `wait4` | `wait4` | peak working set |

@@ -68,6 +68,17 @@ pub struct Reading {
     pub footprint: Option<u64>,
 }
 
+/// Service memory in bytes. Different sources measure different quantities.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeMemory {
+    /// Linux cgroup v2 peak charge, including file cache and kernel memory.
+    Cgroup(u64),
+    /// Sum of peak resident sizes of readable group members at stop.
+    ResidentSum(u64),
+    /// Sum of peak physical footprints of readable group members at stop.
+    FootprintSum(u64),
+}
+
 /// What a stopped service used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Stopped {
@@ -112,6 +123,22 @@ pub trait Service {
     /// what it used. A service that has already ended is not an error, and a second stop gives the
     /// same answer. An error means its memory could not be read; the service is stopped all the same.
     fn stop(&mut self) -> Result<Stopped, Error>;
+
+    /// The dedicated Linux cgroup's peak charge after stop, if available.
+    fn cgroup_peak(&self) -> Option<u64> {
+        None
+    }
+
+    /// Stop and return the preferred tree reading alongside the original sums.
+    fn stop_with_memory(&mut self) -> Result<(Stopped, Option<TreeMemory>), Error> {
+        let stopped = self.stop()?;
+        let tree = self
+            .cgroup_peak()
+            .map(TreeMemory::Cgroup)
+            .or_else(|| stopped.group_peak_memory.map(TreeMemory::ResidentSum))
+            .or_else(|| stopped.group_peak_footprint.map(TreeMemory::FootprintSum));
+        Ok((stopped, tree))
+    }
 
     /// The process id of the service's own process while it has not been reaped, for a caller that
     /// records it so that it can find the process again, such as one left running when the caller

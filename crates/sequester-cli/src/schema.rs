@@ -9,6 +9,14 @@ use crate::error::CODES;
 /// What a stopped service used, as `run --ready` and `with` report it.
 fn stopped_properties() -> Json {
     json!({
+        "tree_memory": {
+            "type": ["object", "null"], "additionalProperties": false,
+            "required": ["source", "bytes"],
+            "properties": {
+                "source": {"enum": ["cgroup_v2", "resident_sum", "footprint_sum"]},
+                "bytes": {"type": "integer", "minimum": 0}
+            }
+        },
         "peak_memory_bytes": { "type": ["integer", "null"], "minimum": 0, "description": "The largest resident memory of the program's own process, in bytes. Null when the system no longer gives it once the program has ended, as Wine may on Windows." },
         "peak_footprint_bytes": { "type": ["integer", "null"], "minimum": 0, "description": "macOS: the lifetime peak physical footprint of the program's own process, which counts the GPU memory it held. Null elsewhere." },
         "group_peak_memory_bytes": { "type": ["integer", "null"], "minimum": 0, "description": "Linux and Windows: the sum of the lifetime peak resident memory of every process of the program's group that ran when it was stopped. Each peak is exact; their sum is an upper bound of the group's. Null on macOS." },
@@ -17,12 +25,13 @@ fn stopped_properties() -> Json {
     })
 }
 
-const STOPPED_REQUIRED: [&str; 5] = [
+const STOPPED_REQUIRED: [&str; 6] = [
     "peak_memory_bytes",
     "peak_footprint_bytes",
     "group_peak_memory_bytes",
     "group_peak_footprint_bytes",
     "group_unread",
+    "tree_memory",
 ];
 
 /// The whole document: what the commands read, the shared definitions, and one schema per output.

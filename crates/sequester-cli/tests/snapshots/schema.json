@@ -175,6 +175,30 @@
             "integer",
             "null"
           ]
+        },
+        "tree_memory": {
+          "additionalProperties": false,
+          "properties": {
+            "bytes": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "source": {
+              "enum": [
+                "cgroup_v2",
+                "resident_sum",
+                "footprint_sum"
+              ]
+            }
+          },
+          "required": [
+            "source",
+            "bytes"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
         }
       },
       "required": [
@@ -182,7 +206,8 @@
         "peak_footprint_bytes",
         "group_peak_memory_bytes",
         "group_peak_footprint_bytes",
-        "group_unread"
+        "group_unread",
+        "tree_memory"
       ],
       "type": "object"
     }
@@ -296,6 +321,30 @@
             "number",
             "null"
           ]
+        },
+        "tree_memory": {
+          "additionalProperties": false,
+          "properties": {
+            "bytes": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "source": {
+              "enum": [
+                "cgroup_v2",
+                "resident_sum",
+                "footprint_sum"
+              ]
+            }
+          },
+          "required": [
+            "source",
+            "bytes"
+          ],
+          "type": [
+            "object",
+            "null"
+          ]
         }
       },
       "required": [
@@ -304,6 +353,7 @@
         "group_peak_memory_bytes",
         "group_peak_footprint_bytes",
         "group_unread",
+        "tree_memory",
         "ready_after_ms",
         "end",
         "exit_code",

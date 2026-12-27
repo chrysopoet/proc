@@ -59,6 +59,8 @@ pub struct Unready {
     pub stderr_tail: Vec<u8>,
     /// What it used.
     pub stopped: Stopped,
+    /// Preferred tree reading, labelled with its source.
+    pub tree_memory: Option<crate::TreeMemory>,
 }
 
 /// What [`serve`] saw.
@@ -74,6 +76,8 @@ pub enum Served {
         elapsed: Duration,
         /// What it used.
         stopped: Stopped,
+        /// Preferred tree reading, labelled with its source.
+        tree_memory: Option<crate::TreeMemory>,
     },
     /// It was never ready.
     NotReady(Unready),
@@ -92,6 +96,8 @@ pub enum ServedWhile {
         command_limit: Option<Duration>,
         /// What the service used, including when it ended during the command.
         stopped: Stopped,
+        /// Preferred tree reading, labelled with its source.
+        tree_memory: Option<crate::TreeMemory>,
     },
     /// The service was never ready, and the command was not run.
     NotReady(Unready),
@@ -151,8 +157,9 @@ pub fn serve_traced(
         thread::sleep(watch.every);
     };
     *phase = Phase::Teardown;
-    let stopped = service.stop()?;
+    let (stopped, tree_memory) = service.stop_with_memory()?;
     Ok(Served::Ran {
+        tree_memory,
         ready_after,
         end,
         elapsed: since.elapsed(),
@@ -206,8 +213,9 @@ pub fn serve_while_traced(
     }
     let command = program.execute(command, left)?;
     *phase = Phase::Teardown;
-    let stopped = service.stop()?;
+    let (stopped, tree_memory) = service.stop_with_memory()?;
     Ok(ServedWhile::Ran {
+        tree_memory,
         ready_after,
         command,
         command_limit: left,
@@ -241,10 +249,11 @@ fn ready(
     };
     let elapsed = since.elapsed();
     *phase = Phase::Teardown;
-    let stopped = service.stop()?;
+    let (stopped, tree_memory) = service.stop_with_memory()?;
     let stderr_tail = service.tail()?;
     *phase = Phase::Readiness;
     Ok(Err(Unready {
+        tree_memory,
         reason,
         elapsed,
         stderr_tail,

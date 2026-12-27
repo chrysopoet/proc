@@ -559,8 +559,10 @@ mod processes {
         unsafe {
             libc::signal(libc::SIGTERM, libc::SIG_IGN);
         }
+        let allocation = vec![1u8; 12 << 20];
         std::fs::write(file, std::process::id().to_string()).unwrap();
         thread::sleep(Duration::from_secs(8));
+        std::hint::black_box(allocation);
     }
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -582,7 +584,20 @@ mod processes {
             .start(&new_session(&file).grace(Duration::from_millis(100)))
             .unwrap();
         let pid = written_pid(&file);
-        service.stop().unwrap();
+        let report = service.stop_with_memory().unwrap();
+        assert_eq!(report, service.stop_with_memory().unwrap());
+        #[cfg(target_os = "linux")]
+        match report.1 {
+            Some(sequester::TreeMemory::Cgroup(bytes)) => {
+                assert!(bytes >= 12 << 20);
+                assert!(std::env::var_os("SEQUESTER_EXPECT_SUM").is_none());
+            }
+            Some(sequester::TreeMemory::ResidentSum(bytes)) => {
+                assert_eq!(Some(bytes), report.0.group_peak_memory);
+                assert!(std::env::var_os("SEQUESTER_EXPECT_CGROUP").is_none());
+            }
+            other => panic!("missing tree memory: {other:?}"),
+        }
         assert!(gone(pid));
     }
 

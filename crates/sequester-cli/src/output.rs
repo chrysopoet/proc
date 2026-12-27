@@ -124,15 +124,36 @@ pub fn ran(execution: &Execution, timeout: Option<Duration>) -> Answer {
     }
 }
 
+fn usage(
+    stopped: &Stopped,
+    tree: Option<sequester::TreeMemory>,
+) -> (serde_json::Map<String, Json>, String) {
+    use sequester::TreeMemory;
+    let mut report = stopped_json(stopped);
+    let mut words = stopped_words(stopped);
+    let reading = tree.map(|reading| {
+        let (source, value) = match reading {
+            TreeMemory::Cgroup(value) => ("cgroup_v2", value),
+            TreeMemory::ResidentSum(value) => ("resident_sum", value),
+            TreeMemory::FootprintSum(value) => ("footprint_sum", value),
+        };
+        words.push_str(&format!(", tree {source} {}", bytes(value)));
+        json!({"source": source, "bytes": value})
+    });
+    report.insert("tree_memory".into(), json!(reading));
+    (report, words)
+}
+
 /// How a server run by `run --ready` ended, or the error of one that was never ready.
 pub fn served(served: Served, timeout: Option<Duration>) -> Result<Answer, CliError> {
-    let (ready_after, end, elapsed, stopped) = match served {
+    let (ready_after, end, elapsed, stopped, tree_memory) = match served {
         Served::Ran {
             ready_after,
             end,
             elapsed,
             stopped,
-        } => (ready_after, end, elapsed, stopped),
+            tree_memory,
+        } => (ready_after, end, elapsed, stopped, tree_memory),
         Served::NotReady(unready) => {
             return Err(CliError::NotReady {
                 unready: Box::new(unready),
@@ -153,7 +174,7 @@ pub fn served(served: Served, timeout: Option<Duration>) -> Result<Answer, CliEr
         ),
         End::Interrupted => ("interrupted", None, "stopped on Ctrl-C".to_string()),
     };
-    let mut json = stopped_json(&stopped);
+    let (mut json, memory) = usage(&stopped, tree_memory);
     json.insert("ready_after_ms".into(), json!(milliseconds(ready_after)));
     json.insert("end".into(), json!(end_name));
     json.insert("phase".into(), json!("service"));
@@ -176,7 +197,7 @@ pub fn served(served: Served, timeout: Option<Duration>) -> Result<Answer, CliEr
         report: Some(format!(
             "sequester: {words}, {:.3} s, {}\n",
             elapsed.as_secs_f64(),
-            stopped_words(&stopped)
+            memory
         )),
         json: Json::Object(json),
         interrupted: end == End::Interrupted,
@@ -186,13 +207,14 @@ pub fn served(served: Served, timeout: Option<Duration>) -> Result<Answer, CliEr
 /// How `with` ended: the command, and the server it ran against, or the error of a server that was
 /// never ready.
 pub fn served_while(served: ServedWhile, timeout: Option<Duration>) -> Result<Answer, CliError> {
-    let (ready_after, command, command_limit, stopped) = match served {
+    let (ready_after, command, command_limit, stopped, tree_memory) = match served {
         ServedWhile::Ran {
             ready_after,
             command,
             command_limit,
             stopped,
-        } => (ready_after, command, command_limit, stopped),
+            tree_memory,
+        } => (ready_after, command, command_limit, stopped, tree_memory),
         ServedWhile::NotReady(unready) => {
             return Err(CliError::NotReady {
                 unready: Box::new(unready),
@@ -200,6 +222,7 @@ pub fn served_while(served: ServedWhile, timeout: Option<Duration>) -> Result<An
             })
         }
     };
+    let (server, memory) = usage(&stopped, tree_memory);
     Ok(Answer {
         text: String::new(),
         report: Some(format!(
@@ -207,7 +230,7 @@ pub fn served_while(served: ServedWhile, timeout: Option<Duration>) -> Result<An
             ended(&command, command_limit),
             command.elapsed.as_secs_f64(),
             peak(command.peak_memory),
-            stopped_words(&stopped)
+            memory
         )),
         json: json!({
             "ready_after_ms": milliseconds(ready_after),
@@ -215,7 +238,7 @@ pub fn served_while(served: ServedWhile, timeout: Option<Duration>) -> Result<An
             "phase":"command",
             "reason":reason(&command),
             "command": execution_json(&command),
-            "server": Json::Object(stopped_json(&stopped)),
+            "server": Json::Object(server),
         }),
         interrupted: false,
     })
@@ -287,11 +310,14 @@ mod tests {
                 end: End::Interrupted,
                 elapsed: Duration::from_secs(1),
                 stopped: STOPPED,
+                tree_memory: Some(sequester::TreeMemory::Cgroup(9876)),
             },
             None,
         )
         .unwrap_or_else(|_| panic!("an answer"));
         assert!(answer.interrupted);
+        assert_eq!(answer.json["tree_memory"]["source"], "cgroup_v2");
+        assert_eq!(answer.json["tree_memory"]["bytes"], 9876);
         assert_eq!(answer.json["end"], "interrupted");
         let report = answer.report.unwrap();
         assert!(report.contains("its group 3.0 MiB"), "{report}");

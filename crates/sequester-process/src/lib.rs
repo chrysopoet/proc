@@ -314,8 +314,14 @@ impl Program for System {
 
     fn start(&self, start: &Start) -> Result<Box<dyn Service>, Error> {
         let (mut command, outputs) = command(start, Kind::Service)?;
+        #[cfg(target_os = "linux")]
+        let account = platform::account::Account::prepare(&mut command);
         let (child, group) = platform::spawn(&mut command).map_err(Error::not_started)?;
         Ok(Box::new(Running {
+            #[cfg(target_os = "linux")]
+            account,
+            #[cfg(target_os = "linux")]
+            charge: None,
             child,
             group,
             grace: start.grace_time(),
@@ -329,6 +335,10 @@ impl Program for System {
 /// A service started by [`System`]. Its first process is reaped by [`platform::try_reap`] and
 /// [`platform::reap`], which read its peak memory and footprint as they do; never through `Child`.
 struct Running {
+    #[cfg(target_os = "linux")]
+    account: Option<platform::account::Account>,
+    #[cfg(target_os = "linux")]
+    charge: Option<u64>,
     child: Child,
     group: platform::Group,
     grace: Duration,
@@ -353,6 +363,11 @@ struct Ended {
 const FOOTPRINT: bool = true;
 
 impl Service for Running {
+    #[cfg(target_os = "linux")]
+    fn cgroup_peak(&self) -> Option<u64> {
+        self.charge
+    }
+
     fn pid(&mut self) -> Option<u32> {
         match self.state() {
             Ok(ServiceState::Running) => Some(self.child.id()),
@@ -394,6 +409,10 @@ impl Service for Running {
             ))),
             None => {
                 let result = self.end();
+                #[cfg(target_os = "linux")]
+                if let Some(account) = self.account.take() {
+                    self.charge = account.peak();
+                }
                 // Whatever happened, the service is not stopped twice.
                 self.stopped = Some(result.as_ref().ok().copied());
                 result.map_err(Error::Machine)
@@ -508,6 +527,9 @@ struct Waited {
 /// (`WNOWAIT`) and `proc_pid_rusage` after it has ended and before `wait4` reaps it.
 #[cfg(unix)]
 mod platform {
+    #[cfg(target_os = "linux")]
+    pub(super) mod account;
+
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     pub(super) mod detached;
 

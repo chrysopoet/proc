@@ -2,6 +2,11 @@
 
 The `sequester` command. It parses arguments, calls the library crates and prints the answer; every decision is theirs ([ADR s4fz](../../docs/adr/2026-12-07-145946-s4fz-sequester-the-process-supervisor.md)). It follows the project's command-line rules: `--json`, one-line errors with a stable code, `schema`.
 
+Successful service reports include `tree_memory` with `bytes` and `source`,
+or null when no reading is available. The [process adapter](../sequester-process/README.md)
+explains the Linux cgroup charge and the two process sums. Compare readings
+from the same source. The older group fields still report sums.
+
 ## Commands
 
 | Command | Does |
