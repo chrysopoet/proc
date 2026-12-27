@@ -18,6 +18,7 @@ No goal recorded.
 ### Later
 
 - `chrysopoet/sequester/output-probe` A probe of the output: ready when the program prints a line
+- `chrysopoet/sequester/linux-parent-death` Allow Ledgerbook to request a Linux parent-death signal
 
 ## Decisions
 
