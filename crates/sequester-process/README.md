@@ -4,6 +4,15 @@ The adapter of the [`sequester`](../sequester/README.md) `Program` port on this 
 
 ## What `System` does
 
+For a command in a larger plan, pass the host cancellation flag to
+`System::new` and call `execute_plan(&start, remaining)` with a duration.
+`PlanOutcome::Exited` carries the exit report. `Cancelled` and `Deadline`
+carry it only if the program started. Check the outcome before reading
+stdout. A stopped command discards stdout but keeps available memory
+readings and elapsed time. Setup spends the budget. The poll, process
+termination and cleanup can extend past it. Existing `Program` calls
+still report interruption as an error.
+
 - **No shell, no input.** The program is started directly with its arguments, with empty standard input.
 - **Output goes to files, never to pipes.** A process left holding one cannot hold the caller. A streamed command writes to a named, owner-only temporary file, which sequester reads through a handle of its own at each poll (every 5 ms) and once after the command ends, and removes ([ADR k6dh](../../docs/adr/2026-12-07-215625-k6dh-how-a-program-is-run-stopped-and-measured.md)).
 - **Every program has its own process group** (a job object on Windows). A command exit, time limit, stop or interruption stops the group.

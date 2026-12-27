@@ -161,6 +161,28 @@ fn separate_session_shutdown() {
     processes::service_stop_escalates_for_a_new_session();
 }
 
+#[test]
+fn plan_deadline_and_empty_success() {
+    use sequester_process::PlanOutcome;
+    let system = System::default();
+    let missing = Start::new("nonexistent-sequester-fixture");
+    assert!(matches!(
+        system.execute_plan(&missing, Duration::ZERO).unwrap(),
+        PlanOutcome::Deadline(None)
+    ));
+    let cancelled = System::new(Arc::new(AtomicBool::new(true)));
+    assert!(matches!(
+        cancelled.execute_plan(&missing, Duration::ZERO).unwrap(),
+        PlanOutcome::Cancelled(None)
+    ));
+    let budget = Duration::from_secs(10);
+    let PlanOutcome::Exited(run) = system.execute_plan(&shell("exit 0"), budget).unwrap() else {
+        panic!("empty successful command did not finish")
+    };
+    assert_eq!(run.code, Some(0));
+    assert!(run.stdout.is_empty());
+}
+
 #[cfg(unix)]
 mod processes {
     use std::path::{Path, PathBuf};
@@ -171,6 +193,41 @@ mod processes {
     use sequester::{Error, Service, ServiceState, Stdout};
 
     use super::*;
+
+    #[test]
+    fn plan_stops_the_worker_and_reports_resources() {
+        use sequester_process::PlanOutcome;
+        let dir = tempfile::tempdir().unwrap();
+        let fixture = shell("sleep 30 & echo $! >worker; wait").dir(dir.path());
+        let pid = dir.path().join("worker");
+        let flag = Arc::new(AtomicBool::new(false));
+        let system = System::new(flag.clone());
+        let worker = thread::scope(|scope| {
+            let cancel = scope.spawn(|| {
+                let id = written_pid(&pid);
+                flag.store(true, Ordering::SeqCst);
+                id
+            });
+            let run = system
+                .execute_plan(&fixture, Duration::from_secs(10))
+                .unwrap();
+            let PlanOutcome::Cancelled(Some(run)) = run else {
+                panic!("unexpected outcome {run:?}")
+            };
+            assert!(!run.timed_out && run.code.is_none() && run.peak_memory.is_some());
+            cancel.join().unwrap()
+        });
+        assert!(gone(worker));
+        std::fs::remove_file(&pid).unwrap();
+        let run = System::default()
+            .execute_plan(&fixture, Duration::from_secs(1))
+            .unwrap();
+        let PlanOutcome::Deadline(Some(run)) = run else {
+            panic!("unexpected outcome {run:?}")
+        };
+        assert!(run.timed_out && run.stdout.is_empty() && run.peak_memory.is_some());
+        assert!(gone(written_pid(&pid)));
+    }
 
     fn scratch(name: &str) -> PathBuf {
         let dir =
