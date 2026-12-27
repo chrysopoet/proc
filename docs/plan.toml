@@ -28,22 +28,6 @@ namespace = "chrysopoet/sequester"
 # --------------------------------------------------------------- later
 
 [[item]]
-id = "chrysopoet/sequester/exit-intervals"
-horizon = "later"
-title = "Report when a command really releases its resources"
-design = '''
-Replay a child outliving its parent, a cancelled start and a normal process tree. Distinguish parent exit, last child exit and final sample coverage. A missing reading stays unknown. Consumers must not free a permit on the first exit alone.
-'''
-
-[[item]]
-id = "chrysopoet/sequester/shared-peak"
-horizon = "later"
-title = "Distinguish charged memory from resident bytes across related processes"
-design = '''
-Replay two workers mapping the same file, a private dirty copy and staggered peaks. Sample the whole group on one clock and compare platform counters. Mark unavailable sharing data unknown. Never infer simultaneous usage from per-process maxima.
-'''
-
-[[item]]
 id = "chrysopoet/sequester/output-probe"
 horizon = "later"
 title = "A probe of the output: ready when the program prints a line"

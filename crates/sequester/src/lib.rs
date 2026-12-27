@@ -14,6 +14,7 @@ mod error;
 mod ready;
 mod serve;
 mod start;
+pub mod timeline;
 
 pub use error::{Error, NotStarted};
 pub use ready::{wait_ready, Probe, Readiness};

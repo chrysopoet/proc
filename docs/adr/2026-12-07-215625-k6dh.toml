@@ -1,2 +1,12 @@
 area = "design"
 needs = ["chrysopoet/sequester/s4fz"]
+
+[[claim]]
+id = "c1"
+check = "test crates/sequester-consumer/tests/timeline.rs::staggered_peaks_do_not_add_and_sharing_is_not_inferred"
+text = "A sampling round sums current worker readings, rejects incomplete resident totals and leaves unavailable sharing and footprint counters unknown."
+
+[[claim]]
+id = "c2"
+check = "test crates/sequester-consumer/tests/timeline.rs::parent_exit_does_not_release_a_live_or_unobserved_child"
+text = "The host timeline distinguishes parent exit, last child exit, confirmed group release and final sample coverage."
