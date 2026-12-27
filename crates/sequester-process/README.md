@@ -21,6 +21,12 @@ still report interruption as an error.
 - **A command's end is seen when it happens.** The wait sleeps on the child's exit (`kqueue` on macOS, a `pidfd` on Linux 5.3 or later, the process handle on Windows) with a timeout of 5 ms, the period of handing streamed output and of the limit and interruption checks. `Execution::elapsed` is read as the wait wakes. Where the system cannot wait on an exit, the wait polls every 5 ms, and the time is as coarse ([ADR b3wp](../../docs/adr/2026-12-09-150644-b3wp-a-commands-end-is-seen-when-it-happens.md), [ADR b3wp](../../docs/adr/2026-12-09-150644-b3wp-a-commands-end-is-seen-when-it-happens.md)). The time includes starting the program, which costs about 3 ms on a Mac.
 - **An interruption:** `System::new(flag)` takes a flag the caller sets on Ctrl-C. The wait ends, the group is stopped, and the call returns `Error::Interrupted`.
 
+On Linux, `System::kill_on_parent_exit()` requests `SIGKILL` for direct
+commands and services if their spawning thread exits. Enable it only when
+that thread outlives each supervised process. This option defaults to off.
+It cannot cover grandchildren or programs that clear the signal, including
+some credential changes. See [the Linux parent-death signal](https://man7.org/linux/man-pages/man2/pr_set_pdeathsig.2const.html).
+
 ## Memory
 
 `Service::stop_with_memory` returns the original `Stopped` and a labelled

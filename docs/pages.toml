@@ -216,6 +216,8 @@ body = """
 
 ### Stops
 
+- **Linux parent death.** `System::kill_on_parent_exit()` opts commands and services into `PR_SET_PDEATHSIG` with `SIGKILL`. The child checks the parent PID after arming and refuses to exec if already reparented. The spawning thread must own the child throughout its lifetime. This is off by default. It covers direct children while the setting remains armed. Forked descendants and programs that clear it can outlive the parent. The Linux contract in `crates/sequester-process/tests/parent.rs` waits for both children to connect before killing their launcher and checks for EOF on both connections.
+
 - **Shutdown.** Unix command exit cleans up the group. Interruption and timeout kill it immediately. Service stop sends SIGTERM and escalates to SIGKILL after root exit or the grace period. Before cancellation or service stop on macOS and Linux, walk up to 4,096 processes from the live root, signalling descendants outside the group individually. Check birth times and use pidfds on Linux when available. Without pidfds, PID reuse between check and signal remains possible. Windows ends the job at once.
 - **Interruption:** the caller passes a flag it sets on Ctrl-C. A wait ends, the group is stopped, and the call returns `Interrupted`.
 

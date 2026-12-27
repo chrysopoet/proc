@@ -33,6 +33,8 @@ pub struct System {
     interrupted: Arc<AtomicBool>,
     /// How a command's wait is paced (ADR b3wp).
     pace: Pace,
+    #[cfg(target_os = "linux")]
+    kill_on_parent_exit: bool,
 }
 
 /// How a command's wait is paced: the period of its other work, and whether it sleeps on the
@@ -60,8 +62,17 @@ impl System {
     pub fn new(interrupted: Arc<AtomicBool>) -> Self {
         System {
             interrupted,
-            pace: Pace::default(),
+            ..Self::default()
         }
+    }
+
+    /// Ask Linux to kill each direct child when the thread that spawned it exits.
+    /// Use only when that thread owns the child's entire lifetime. A program can
+    /// clear the signal, and it does not propagate to grandchildren.
+    #[cfg(target_os = "linux")]
+    pub fn kill_on_parent_exit(mut self) -> Self {
+        self.kill_on_parent_exit = true;
+        self
     }
 
     /// For tests: the period of a command's other work, in place of 5 ms. A wait still wakes at a
@@ -291,6 +302,10 @@ impl System {
         } else {
             limit
         };
+        #[cfg(target_os = "linux")]
+        if self.kill_on_parent_exit {
+            platform::bind_to_parent(&mut command);
+        }
         let (mut child, group) = platform::spawn(&mut command).map_err(Error::not_started)?;
         let root = child.id();
         // The largest footprint of the command's process tree at a sample (ADR k6dh).
@@ -374,6 +389,10 @@ impl Program for System {
         let (mut command, outputs) = command(start, Kind::Service)?;
         #[cfg(target_os = "linux")]
         let account = platform::account::Account::prepare(&mut command);
+        #[cfg(target_os = "linux")]
+        if self.kill_on_parent_exit {
+            platform::bind_to_parent(&mut command);
+        }
         let (child, group) = platform::spawn(&mut command).map_err(Error::not_started)?;
         Ok(Box::new(Running {
             #[cfg(target_os = "linux")]
@@ -890,6 +909,25 @@ mod platform {
     pub fn group_of_stat(stat: &str) -> Option<libc::pid_t> {
         let after_name = &stat[stat.rfind(')')? + 1..];
         after_name.split_whitespace().nth(2)?.parse().ok()
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(super) fn bind_to_parent(command: &mut Command) {
+        let parent = std::process::id();
+        // SAFETY: the child performs Linux system calls with scalar arguments only.
+        // No allocation or locks between fork and exec. Check after arming since
+        // Linux does not send the signal retroactively if the parent already died.
+        unsafe {
+            command.pre_exec(move || {
+                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL, 0, 0, 0) != 0 {
+                    return Err(io::Error::last_os_error());
+                }
+                if libc::getppid() as u32 != parent {
+                    return Err(io::Error::from_raw_os_error(libc::ESRCH));
+                }
+                Ok(())
+            });
+        }
     }
 
     pub fn spawn(command: &mut Command) -> io::Result<(Child, Group)> {
