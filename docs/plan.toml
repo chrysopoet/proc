@@ -31,6 +31,8 @@ namespace = "chrysopoet/sequester"
 id = "chrysopoet/sequester/shared-peak"
 horizon = "later"
 title = "Distinguish charged memory from resident bytes across related processes"
+adr = ["chrysopoet/sequester/k6dh"]
+category = "experiment"
 design = '''
 Replay two workers mapping the same file, a private dirty copy and staggered peaks. Sample the whole group on one clock and compare platform counters. Mark unavailable sharing data unknown. Never infer simultaneous usage from per-process maxima.
 '''

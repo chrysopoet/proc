@@ -3,6 +3,24 @@ use sequester::timeline::{Children, Lifetime};
 use std::time::Duration;
 
 #[test]
+fn staggered_peaks_do_not_add_and_sharing_is_not_inferred() {
+    use sequester::{timeline::Group, Reading};
+    let read = |resident| {
+        Some(Reading {
+            resident,
+            footprint: None,
+        })
+    };
+    let sample = |at, rows: &[_]| Group::sample(Duration::from_secs(at), rows, None);
+    let first = sample(1, &[read(9), read(1)]).unwrap();
+    let second = sample(2, &[read(1), read(9)]).unwrap();
+    assert_eq!(first.resident.max(second.resident), 10);
+    assert_eq!((first.footprint, second.shared), (None, None));
+    assert!(sample(3, &[None, read(1)]).is_none());
+    assert!(sample(4, &[read(u64::MAX), read(1)]).is_none());
+}
+
+#[test]
 fn parent_exit_does_not_release_a_live_or_unobserved_child() {
     let ms = Duration::from_millis;
     let run = |children, empty, sampled_through| Lifetime::Started {
