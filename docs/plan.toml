@@ -35,13 +35,3 @@ adr = ["chrysopoet/sequester/s4fz"]
 design = '''
 Added when a product needs it. Until then a library caller gives its own `Probe`.
 '''
-
-[[item]]
-id = "chrysopoet/sequester/linux-parent-death"
-horizon = "later"
-title = "Allow Ledgerbook to request a Linux parent-death signal"
-adr = ["chrysopoet/sequester/k6dh"]
-acceptance = "A direct command and a service end when their Linux launcher is killed. Other callers keep the default."
-design = '''
-Opt in on System. Check for reparenting after arming the child. Keep normal stop and process-group handling unchanged.
-'''
