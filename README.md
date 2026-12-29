@@ -1,6 +1,6 @@
 # sequester
 
-sequester runs a program and keeps watch over it. It starts the program, waits until a server is ready, and stops its group at a time limit, then reports how it ended, how long it took and its peak memory.
+Cross-platform process-tree supervisor and physical memory footprint measurement. Starts a program or service, waits for TCP/HTTP readiness, stops the process group at a time limit, and reports exit status, duration and peak memory.
 
 Part of the [chrysopoet](https://github.com/chrysopoet) family.
 
@@ -86,3 +86,5 @@ In `with --ready tcp:8080 -- server -- client --json --`, the first separator be
 - **Parts:** each crate in [`crates/`](crates/) has its own README: [`sequester`](crates/sequester/README.md), [`sequester-process`](crates/sequester-process/README.md), [`sequester-probe`](crates/sequester-probe/README.md), [`sequester-testkit`](crates/sequester-testkit/README.md), [`sequester-cli`](crates/sequester-cli/README.md), [`sequester-consumer`](crates/sequester-consumer/README.md).
 
 ## License
+
+Dual-licensed under MIT or Apache-2.0. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
