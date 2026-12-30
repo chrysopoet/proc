@@ -1,0 +1,32 @@
+# sequester tree-sampling overhead measurement (ADR k6dh / 0008).
+# Measures the overhead of walking the process tree every 5 ms during wait loops on macOS.
+# Build the baseline binary into a disposable path and set SEQUESTER_BEFORE, then build this checkout
+# (`cargo build --release -p sequester-cli`) and run from the repository root:
+#   SEQUESTER_BEFORE=/path/to/baseline/sequester ledgerbook spec run measurements/tree-overhead/spec.toml
+spec = 1
+measurement = "sequester-tree-overhead"
+group = "{cell}"
+timeout = "1m"
+repeat = 30
+warmup = 2
+order = "interleaved"
+output = "none"
+
+[conditions]
+program = "sequester run -- true (short command) and sequester run -- sleep 0.5 (sustained poll)"
+
+[[cell]]
+name = "before-true"
+command = ["sh", "-ec", "exec \"${SEQUESTER_BEFORE:?set SEQUESTER_BEFORE to baseline binary}\" run -- true"]
+
+[[cell]]
+name = "after-true"
+command = ["target/release/sequester", "run", "--", "true"]
+
+[[cell]]
+name = "before-sleep"
+command = ["sh", "-ec", "exec \"${SEQUESTER_BEFORE:?set SEQUESTER_BEFORE to baseline binary}\" run -- sleep 0.5"]
+
+[[cell]]
+name = "after-sleep"
+command = ["target/release/sequester", "run", "--", "sleep", "0.5"]

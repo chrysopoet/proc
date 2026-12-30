@@ -13,9 +13,9 @@ name = "sequester"
 path = "src/main.rs"
 
 [dependencies]
-sequester = { path = "../sequester" }
-sequester-probe = { path = "../sequester-probe" }
-sequester-process = { path = "../sequester-process" }
+sequester = { version = "0.1.0", path = "../sequester" }
+sequester-probe = { version = "0.1.0", path = "../sequester-probe" }
+sequester-process = { version = "0.1.0", path = "../sequester-process" }
 clap.workspace = true
 ctrlc = { version = "3", features = ["termination"] }
 serde_json.workspace = true
