@@ -4,7 +4,7 @@ Cross-platform process-tree supervisor and physical memory footprint measurement
 
 Part of the [chrysopoet](https://github.com/chrysopoet) family.
 
-Stage: incubating.
+Stage: public.
 
 ## Why sequester
 

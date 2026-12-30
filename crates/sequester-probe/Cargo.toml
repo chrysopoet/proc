@@ -9,7 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-sequester = { path = "../sequester" }
+sequester = { version = "0.1.0", path = "../sequester" }
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
