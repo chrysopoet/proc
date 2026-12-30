@@ -1,2 +1,0 @@
-area = "quality"
-needs = ["chrysopoet/sequester/k6dh"]

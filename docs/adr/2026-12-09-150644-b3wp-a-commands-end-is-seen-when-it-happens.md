@@ -1,4 +1,9 @@
-# ADR chrysopoet/sequester/b3wp: A command's end is seen when it happens, and judged against the start-up floor
++++
+id = "chrysopoet/sequester/b3wp"
+area = "quality"
+needs = ["chrysopoet/sequester/k6dh"]
++++
+# A command's end is seen when it happens, and judged against the start-up floor
 
 ## Context
 
@@ -12,7 +17,7 @@ Facts that limit the criteria:
 - **The floor has a spread of its own.** `/bin/echo` has runs more than 2 ms above its own median, and a median of `true` about 1 ms above `echo` is the difference between two programs, not a failure of the wait. The largest run grows with the number of runs, so a limit on it holds only for a batch of a given size. Batches of 20 runs a cell met limits that batches of 100 did not.
 - **A step looks different from the spread.** With the polling wait, the runs of `true` split into two groups about 6 ms apart with a gap of several ms and nothing in it, and the largest run was about one step above the floor's median. With the wait on the exit, neighbouring runs are never far apart.
 
-## Decision
+## Current State
 
 ### The wait
 

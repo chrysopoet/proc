@@ -1,4 +1,13 @@
-# ADR chrysopoet/sequester/s4fz: sequester: the process supervisor as its own product
++++
+id = "chrysopoet/sequester/s4fz"
+area = "product"
+
+[[claim]]
+id = "c1"
+text = "A library consumer waits for readiness, reads positive resident memory and stops the running service."
+check = "test crates/sequester-consumer/tests/consumer.rs::a_server_is_started_waited_for_watched_and_stopped"
++++
+# sequester: the process supervisor as its own product
 
 ## Context
 
@@ -14,7 +23,7 @@ A product of its own needs value alone, and must not become a supervisor that re
 
 **The gap in the field** (read from each tool's documentation and issues, not run): each job has a good tool (GNU `timeout`, `hyperfine`, `systemd-run --wait`, the Rust crate `process-wrap`, `process-compose`, `start-server-and-test`, `testcontainers-rs`). What none gives is all of these in one library, the same on macOS, Linux and Windows: stop the whole tree, wait for readiness, report the memory of the tree, and a test double that fails on demand. Not verified: whether `process-compose` reports memory; Windows behaviour of any alternative, and of ours (built and linted only); whether another Rust crate combines readiness and memory (searched, not exhaustively).
 
-## Decision
+## Current State
 
 **Stage:** incubating.
 

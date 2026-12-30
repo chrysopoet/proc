@@ -1,4 +1,19 @@
-# ADR chrysopoet/sequester/k6dh: How a program is run, stopped and measured
++++
+id = "chrysopoet/sequester/k6dh"
+area = "design"
+needs = ["chrysopoet/sequester/s4fz"]
+
+[[claim]]
+id = "c1"
+text = "A sampling round sums current worker readings, rejects incomplete resident totals and leaves unavailable sharing and footprint counters unknown."
+check = "test crates/sequester-consumer/tests/timeline.rs::staggered_peaks_do_not_add_and_sharing_is_not_inferred"
+
+[[claim]]
+id = "c2"
+text = "The host timeline distinguishes parent exit, last child exit, confirmed group release and final sample coverage."
+check = "test crates/sequester-consumer/tests/timeline.rs::parent_exit_does_not_release_a_live_or_unobserved_child"
++++
+# How a program is run, stopped and measured
 
 ## Context
 
@@ -9,7 +24,7 @@ Facts that limit the memory decision on macOS:
 - A group's sum of lifetime peaks misses a process that left the group. A measurement of a sandbox that runs a microVM must include the VM's own process, which is a child of the sandbox's command but has its own process group.
 - A command has no group figure: `Execution` carries only the command's own `peak_memory`. On macOS that is the `ru_maxrss` that `wait4` returns, which the kernel reports as the largest of the process and the processes it waited for. So it already includes the processes below the command, as `/usr/bin/time -l` shows. It is the largest of one process or its descendants at their own peaks, not a sum and not a sample of the tree.
 
-## Decision
+## Current State
 
 ### What to run
 

@@ -1,6 +1,5 @@
-commit = "5cd609d4aa18095804428dc361dd63b29d37d053"
-date = 2026-12-27
-
-[[result]]
+date = "2026-12-27"
+rev = "5cd609d4aa18095804428dc361dd63b29d37d053"
+claim = "chrysopoet/sequester/zq8g/c1"
 check = "test crates/sequester-process/tests/system.rs::separate_session_shutdown"
-verdict = "pass"
+status = "pass"
