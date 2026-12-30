@@ -1,6 +1,0 @@
-area = "quality"
-
-[[claim]]
-id = "c1"
-check = "test crates/sequester-process/tests/system.rs::separate_session_shutdown"
-text = "The fixture confirms the descendant has stopped after cancellation and that an unrelated control process remains alive."
