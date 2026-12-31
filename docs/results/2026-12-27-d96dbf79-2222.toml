@@ -1,5 +1,0 @@
-date = "2026-12-27"
-rev = "d96dbf79b06e553133fa95b9be490dea7ddb1a7a"
-claim = "chrysopoet/sequester/process-supervision/c1"
-check = "test crates/sequester-consumer/tests/consumer.rs::a_server_is_started_waited_for_watched_and_stopped"
-status = "pass"
