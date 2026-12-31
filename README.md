@@ -1,6 +1,6 @@
-# Chrysopoet Proc (`poet-proc`)
+![proc — Tend the whole process tree.](docs/banner.png)
 
-<img src="docs/emblem.svg" width="84" align="right" alt="Chrysopoet Proc emblem">
+# Chrysopoet Proc (`poet-proc`)
 
 Cross-platform process-tree supervisor and physical memory footprint measurement. Starts a program or service, waits for TCP/HTTP readiness, stops the process group at a time limit, and reports exit status, duration, and peak memory.
 
