@@ -1,5 +1,5 @@
 date = "2026-12-27"
 rev = "44978fd8fee8d202f446163f8c0a801b042d9b86"
-claim = "chrysopoet/sequester/k6dh/c2"
+claim = "chrysopoet/sequester/execution-and-measurement/c2"
 check = "test crates/sequester-consumer/tests/timeline.rs::parent_exit_does_not_release_a_live_or_unobserved_child"
 status = "pass"

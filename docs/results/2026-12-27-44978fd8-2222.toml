@@ -1,5 +1,5 @@
 date = "2026-12-27"
 rev = "44978fd8fee8d202f446163f8c0a801b042d9b86"
-claim = "chrysopoet/sequester/k6dh/c1"
+claim = "chrysopoet/sequester/execution-and-measurement/c1"
 check = "test crates/sequester-consumer/tests/timeline.rs::staggered_peaks_do_not_add_and_sharing_is_not_inferred"
 status = "pass"
