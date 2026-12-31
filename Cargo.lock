@@ -1104,6 +1104,59 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
+name = "poet-proc"
+version = "0.2.0"
+
+[[package]]
+name = "poet-proc-cli"
+version = "0.2.0"
+dependencies = [
+ "clap",
+ "ctrlc",
+ "jsonschema",
+ "poet-proc",
+ "poet-proc-probe",
+ "poet-proc-process",
+ "proptest",
+ "serde_json",
+]
+
+[[package]]
+name = "poet-proc-consumer"
+version = "0.2.0"
+dependencies = [
+ "poet-proc",
+ "poet-proc-probe",
+ "poet-proc-process",
+]
+
+[[package]]
+name = "poet-proc-probe"
+version = "0.2.0"
+dependencies = [
+ "poet-proc",
+ "proptest",
+]
+
+[[package]]
+name = "poet-proc-process"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "poet-proc",
+ "poet-proc-testkit",
+ "tempfile",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "poet-proc-testkit"
+version = "0.2.0"
+dependencies = [
+ "poet-proc",
+]
+
+[[package]]
 name = "potential_utf"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1465,59 +1518,6 @@ name = "semver"
 version = "1.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
-
-[[package]]
-name = "sequester"
-version = "0.1.0"
-
-[[package]]
-name = "sequester-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "ctrlc",
- "jsonschema",
- "proptest",
- "sequester",
- "sequester-probe",
- "sequester-process",
- "serde_json",
-]
-
-[[package]]
-name = "sequester-consumer"
-version = "0.1.0"
-dependencies = [
- "sequester",
- "sequester-probe",
- "sequester-process",
-]
-
-[[package]]
-name = "sequester-probe"
-version = "0.1.0"
-dependencies = [
- "proptest",
- "sequester",
-]
-
-[[package]]
-name = "sequester-process"
-version = "0.1.0"
-dependencies = [
- "libc",
- "sequester",
- "sequester-testkit",
- "tempfile",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "sequester-testkit"
-version = "0.1.0"
-dependencies = [
- "sequester",
-]
 
 [[package]]
 name = "serde"

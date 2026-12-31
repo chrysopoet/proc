@@ -1,0 +1,16 @@
+[package]
+name = "poet-proc-consumer"
+description = "A stand-in for a product that depends on poet-proc. Its tests use the library crates, never the command, to prove that they are enough."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+
+[dev-dependencies]
+poet-proc = { path = "../poet-proc" }
+poet-proc-process = { path = "../poet-proc-process" }
+poet-proc-probe = { path = "../poet-proc-probe" }

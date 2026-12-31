@@ -1,4 +1,4 @@
-namespace = "chrysopoet/sequester"
+namespace = "chrysopoet/proc"
 
 # What is left to do. Work, not decisions and not current state: the decisions are in docs/adr/,
 # what is built is in the README.
@@ -28,10 +28,10 @@ namespace = "chrysopoet/sequester"
 # --------------------------------------------------------------- later
 
 [[item]]
-id = "chrysopoet/sequester/output-probe"
+id = "chrysopoet/proc/output-probe"
 horizon = "later"
 title = "A probe of the output: ready when the program prints a line"
-adr = ["chrysopoet/sequester/process-supervision"]
+adr = ["chrysopoet/proc/process-supervision"]
 design = '''
 Added when a product needs it. Until then a library caller gives its own `Probe`.
 '''

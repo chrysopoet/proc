@@ -2,7 +2,7 @@
 
 One fresh, offline ARM Linux guest per Ledgerbook trial. The service
 touches 8 MiB and starts a worker that touches 24 MiB, publishes its PID,
-then sleeps one second. Sequester and process-wrap stop the service after
+then sleeps one second. `poet-proc` and process-wrap stop the service after
 a 5 ms readiness poll. Hyperfine allows natural completion to measure
 peak RSS. Its RSS and the cgroup charge measure different quantities.
 Guest startup is outside readiness time. Do not rank tools by outer
@@ -28,7 +28,7 @@ cargo build --release --locked --target aarch64-unknown-linux-musl
 cp "$TMPDIR/tools/bin/hyperfine" "$CARGO_TARGET_DIR/aarch64-unknown-linux-musl/release/compare" "$GUEST/"
 ledgerbook spec check measurements/supervision/spec.toml
 ledgerbook spec run measurements/supervision/spec.toml
-ledgerbook summary --measurement sequester-supervision --batch last --require-completed
+ledgerbook summary --measurement poet-proc-supervision --batch last --require-completed
 ```
 
 The online command prepares the cached Debian image once. Check for

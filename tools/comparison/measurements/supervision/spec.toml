@@ -1,5 +1,5 @@
 spec = 1
-measurement = "sequester-supervision"
+measurement = "poet-proc-supervision"
 group = "{tool}"
 command = ["sh", "-ec", '''result=$(smolvm machine run -I debian:trixie-slim --init 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends systemd dbus >/dev/null' -v "$GUEST:/checks:ro" -- /bin/sh /checks/guest.sh {tool})
 printf "%s\n" "$result" | sed "/^Using cached init layer /d"''']
@@ -8,10 +8,10 @@ timeout = "20s"
 order = "interleaved"
 
 [grid]
-tool = ["sequester", "process-wrap", "hyperfine", "systemd"]
+tool = ["poet-proc", "process-wrap", "hyperfine", "systemd"]
 
 [conditions]
-item = "chrysopoet/sequester/comparison-with-alternatives"
+item = "chrysopoet/proc/comparison-with-alternatives"
 workload = "8 MiB launcher, 24 MiB worker, 5 ms probe, 1 s natural lifetime"
 guest = "smolvm arm64 Linux, fresh cgroup v2 per guest"
 process_wrap = "11.1.0"

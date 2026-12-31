@@ -1,4 +1,4 @@
 version = 1
-project = "sequester"
+project = "proc"
 product_type = "workspace"
-github = "chrysopoet/sequester"
+github = "chrysopoet/proc"

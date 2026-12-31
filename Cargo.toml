@@ -1,20 +1,20 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/sequester",
-    "crates/sequester-process",
-    "crates/sequester-probe",
-    "crates/sequester-testkit",
-    "crates/sequester-cli",
-    "crates/sequester-consumer",
+    "crates/poet-proc",
+    "crates/poet-proc-process",
+    "crates/poet-proc-probe",
+    "crates/poet-proc-testkit",
+    "crates/poet-proc-cli",
+    "crates/poet-proc-consumer",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.89"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/chrysopoet/sequester"
+repository = "https://github.com/chrysopoet/proc"
 publish = true
 
 [workspace.dependencies]

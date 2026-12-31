@@ -1,28 +1,28 @@
 +++
-id = "chrysopoet/sequester/execution-and-measurement"
+id = "chrysopoet/proc/execution-and-measurement"
 area = "design"
-needs = ["chrysopoet/sequester/process-supervision"]
+needs = ["chrysopoet/proc/process-supervision"]
 
 [[claim]]
 id = "c1"
 text = "A sampling round sums current worker readings, rejects incomplete resident totals and leaves unavailable sharing and footprint counters unknown."
-check = "test crates/sequester-consumer/tests/timeline.rs::staggered_peaks_do_not_add_and_sharing_is_not_inferred"
+check = "test crates/poet-proc-consumer/tests/timeline.rs::staggered_peaks_do_not_add_and_sharing_is_not_inferred"
 
 [[claim]]
 id = "c2"
 text = "The host timeline distinguishes parent exit, last child exit, confirmed group release and final sample coverage."
-check = "test crates/sequester-consumer/tests/timeline.rs::parent_exit_does_not_release_a_live_or_unobserved_child"
+check = "test crates/poet-proc-consumer/tests/timeline.rs::parent_exit_does_not_release_a_live_or_unobserved_child"
 
 [[claim]]
 id = "c3"
 text = "The fixture confirms the descendant has stopped after cancellation and that an unrelated control process remains alive."
-check = "test crates/sequester-process/tests/system.rs::separate_session_shutdown"
+check = "test crates/poet-proc-process/tests/system.rs::separate_session_shutdown"
 +++
 # Process execution, event-driven exit waits, shutdown and memory measurement
 
 ## Current State
 
-`sequester-process` (the sole crate permitted `unsafe`) implements the `Program` port defined in `chrysopoet/sequester/process-supervision`:
+`poet-proc-process` (the sole crate permitted `unsafe`) implements the `Program` port defined in `chrysopoet/proc/process-supervision`:
 
 - **Direct execution and pipe-free I/O:** commands start directly without a shell, with empty stdin, in their own process group (Unix) or job object (Windows). Output goes to files rather than pipes so lingering descendants cannot block reads: stdout supports `Keep`, `Inherit`, or `Discard` (`/dev/null` or `NUL`); stderr supports `Inherit`, `Tail` (last 64 KiB), or `Append(path)` (owner-only file, last 64 KiB readable). `execute_streaming` reads the stdout file through a second handle every 5 ms and delivers all written bytes before returning.
 - **Event-driven exit wait:** command completion sleeps on OS exit events rather than polling timers — `kqueue` (`EVFILT_PROC` / `NOTE_EXIT`) on macOS, `poll` on `pidfd_open` on Linux 5.3+, and `WaitForSingleObject` on Windows — with a 5 ms timeout to drive streaming, deadline checks, interruption checks, and macOS tree sampling. `elapsed` is recorded immediately upon exit wakeup (including spawn overhead) before reaping. Older Linux kernels without `pidfd_open` (`ENOSYS`) fall back to 5 ms polling (exercised in tests via a forced switch).
@@ -42,7 +42,7 @@ check = "test crates/sequester-process/tests/system.rs::separate_session_shutdow
 
 ## Verification
 
-- `c1`: `cargo test --locked -p sequester-consumer --test timeline staggered_peaks_do_not_add_and_sharing_is_not_inferred`
-- `c2`: `cargo test --locked -p sequester-consumer --test timeline parent_exit_does_not_release_a_live_or_unobserved_child`
-- `c3`: `cargo test --locked -p sequester-process --test system separate_session_shutdown`
-- Additional coverage: exit-wait 10 s timeout wakeup test, forced polling-fallback test, Linux `PR_SET_PDEATHSIG` contract (`crates/sequester-process/tests/parent.rs`), and macOS tree footprint bounds tests.
+- `c1`: `cargo test --locked -p poet-proc-consumer --test timeline staggered_peaks_do_not_add_and_sharing_is_not_inferred`
+- `c2`: `cargo test --locked -p poet-proc-consumer --test timeline parent_exit_does_not_release_a_live_or_unobserved_child`
+- `c3`: `cargo test --locked -p poet-proc-process --test system separate_session_shutdown`
+- Additional coverage: exit-wait 10 s timeout wakeup test, forced polling-fallback test, Linux `PR_SET_PDEATHSIG` contract (`crates/poet-proc-process/tests/parent.rs`), and macOS tree footprint bounds tests.

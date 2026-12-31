@@ -1,0 +1,12 @@
+[package]
+name = "poet-proc-testkit"
+description = "Test support for poet-proc: a fake program that fails on demand, and the contract every Program passes."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+poet-proc = { version = "0.2.0", path = "../poet-proc" }

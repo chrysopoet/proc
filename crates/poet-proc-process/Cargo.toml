@@ -1,0 +1,25 @@
+[package]
+name = "poet-proc-process"
+description = "The process adapter of poet-proc: starts, watches and stops programs on this machine, in process groups or job objects."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+poet-proc = { version = "0.2.0", path = "../poet-proc" }
+tempfile = "3"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+
+[dev-dependencies]
+poet-proc-testkit = { path = "../poet-proc-testkit" }
+
+[target.'cfg(unix)'.dev-dependencies]
+libc = "0.2"

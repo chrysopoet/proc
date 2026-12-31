@@ -1,0 +1,25 @@
+[package]
+name = "poet-proc-cli"
+description = "The poet-proc command: run a program or a server under supervision, with a time limit, and report its exit, time and peak memory."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "poet-proc"
+path = "src/main.rs"
+
+[dependencies]
+poet-proc = { version = "0.2.0", path = "../poet-proc" }
+poet-proc-probe = { version = "0.2.0", path = "../poet-proc-probe" }
+poet-proc-process = { version = "0.2.0", path = "../poet-proc-process" }
+clap.workspace = true
+ctrlc = { version = "3", features = ["termination"] }
+serde_json.workspace = true
+
+[dev-dependencies]
+jsonschema = "0.64"
+proptest = { version = "1", default-features = false, features = ["std"] }

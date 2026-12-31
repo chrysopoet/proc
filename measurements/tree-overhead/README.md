@@ -1,21 +1,21 @@
 # Process-tree sampling overhead
 
-Measures the overhead of sampling the process tree every 5 ms during `sequester run` wait loops on macOS.
+Measures the overhead of sampling the process tree every 5 ms during `poet-proc run` wait loops on macOS.
 
 ## Inputs
 
-- A baseline `sequester` release binary (built before the change under test) passed via `SEQUESTER_BEFORE`.
-- The candidate release binary built from this checkout at `target/release/sequester`.
+- A baseline `poet-proc` release binary (built before the change under test) passed via `POET_PROC_BEFORE`.
+- The candidate release binary built from this checkout at `target/release/poet-proc`.
 - Two workloads: `true` (short process lifetime) and `sleep 0.5` (sustained 5 ms polling).
 
 ## Execution
 
-Run from the `sequester` checkout root with `ledgerbook` on `PATH`:
+Run from the `poet-proc` checkout root with `ledgerbook` on `PATH`:
 
 ```sh
-cargo build --release --offline --locked -p sequester-cli
-SEQUESTER_BEFORE=/path/to/baseline/sequester ledgerbook spec check measurements/tree-overhead/spec.toml
-SEQUESTER_BEFORE=/path/to/baseline/sequester ledgerbook spec run measurements/tree-overhead/spec.toml
+cargo build --release --offline --locked -p poet-proc-cli
+POET_PROC_BEFORE=/path/to/baseline/poet-proc ledgerbook spec check measurements/tree-overhead/spec.toml
+POET_PROC_BEFORE=/path/to/baseline/poet-proc ledgerbook spec run measurements/tree-overhead/spec.toml
 ```
 
 ## Validation

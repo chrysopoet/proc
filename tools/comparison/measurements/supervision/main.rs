@@ -1,7 +1,7 @@
 //! One trial per fresh Linux guest. Ledgerbook owns the repetitions.
+use poet_proc::{wait_ready, Program, Readiness, Start, TreeMemory};
+use poet_proc_process::System;
 use process_wrap::std::{CommandWrap, ProcessGroup};
-use sequester::{wait_ready, Program, Readiness, Start, TreeMemory};
-use sequester_process::System;
 use serde_json::{json, Value};
 use std::process::Command;
 use std::time::{Duration, Instant};
@@ -37,7 +37,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut obs = Vec::new();
     let began = Instant::now();
     match mode.as_str() {
-        "sequester" => {
+        "poet-proc" => {
             let mut service = System::default().start(&Start::new(me).arg("service"))?;
             let state = wait_ready(
                 &mut *service,
@@ -150,7 +150,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     obs.push(json!({"name":"worker_gone","kind":"flag","value":true}));
     println!(
         "{}",
-        json!({"measurement":"sequester-supervision","observations":obs})
+        json!({"measurement":"poet-proc-supervision","observations":obs})
     );
     Ok(())
 }
