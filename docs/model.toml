@@ -2,10 +2,3 @@ version = 1
 project = "sequester"
 product_type = "workspace"
 github = "chrysopoet/sequester"
-managed_pages = true
-
-[types]
-
-[records]
-
-[outbox]
