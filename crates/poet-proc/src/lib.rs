@@ -1,4 +1,4 @@
-//! The core of poet-proc: the supervisor's types and ports (ADR k6dh). A [`Start`] says what to run;
+//! The core of poet-proc: the supervisor's types and ports (ADR process-supervision). A [`Start`] says what to run;
 //! the [`Program`] port runs it, as a command that runs to its end ([`Program::execute`]) or as a
 //! service that keeps running ([`Program::start`]); [`wait_ready`] waits until a service answers a
 //! [`Probe`] the caller gives; [`serve`] and [`serve_while`] wait for a service, watch it and stop
@@ -43,11 +43,12 @@ pub struct Execution {
     /// Whether the time limit was reached and the command was stopped.
     pub timed_out: bool,
     /// The largest resident memory of the command's own process, in bytes, or `None` when the
-    /// system no longer gives it once the command has ended (ADR k6dh).
+    /// system no longer gives it once the command has ended (ADR execution-and-measurement).
     pub peak_memory: Option<u64>,
     /// macOS only: the largest, over the samples taken while the command ran every 5 ms, of the
     /// physical footprint of the command's process and of every process below it by parent id.
-    /// A lower bound of the tree's peak, as ADR k6dh states; `None` on other systems.
+    /// A lower bound of the tree's peak, as ADR execution-and-measurement states; `None` on other
+    /// systems.
     pub tree_peak_footprint: Option<u64>,
 }
 
@@ -85,7 +86,8 @@ pub enum TreeMemory {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Stopped {
     /// The largest resident memory of the service's own process, from its start until it ended, in
-    /// bytes. On macOS the kernel's figure also covers the processes it waited for (ADR k6dh).
+    /// bytes. On macOS the kernel's figure also covers the processes it waited for
+    /// (ADR execution-and-measurement).
     /// `None` when the system no longer gives it once the service has ended.
     pub peak_memory: Option<u64>,
     /// On macOS, the kernel's lifetime peak of the physical footprint of the service's own process,
@@ -144,7 +146,8 @@ pub trait Service {
 
     /// The process id of the service's own process while it has not been reaped, for a caller that
     /// records it so that it can find the process again, such as one left running when the caller
-    /// died (ADR k6dh). `None` once it has ended and been reaped, and from a service that has no
+    /// died (ADR execution-and-measurement). `None` once it has ended and been reaped, and from a
+    /// service that has no
     /// process of the system.
     fn pid(&mut self) -> Option<u32> {
         None
@@ -160,7 +163,8 @@ pub trait Program {
     fn execute(&self, start: &Start, limit: Option<Duration>) -> Result<Execution, Error>;
 
     /// Runs a command as [`Program::execute`] does, and hands what it writes on standard output to
-    /// `stdout` while it runs, in the order written, in pieces of any size (ADR k6dh). Every byte
+    /// `stdout` while it runs, in the order written, in pieces of any size
+    /// (ADR execution-and-measurement). Every byte
     /// written before the command ended, was stopped at its limit or was interrupted is handed
     /// before this returns. The execution's `stdout` is empty: its bytes went to `stdout`. Nothing
     /// is handed when the start sends the output to the caller's ([`Stdout::Inherit`]).

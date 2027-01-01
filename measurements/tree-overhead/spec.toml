@@ -1,8 +1,8 @@
-# poet-proc tree-sampling overhead measurement (ADR k6dh / 0008).
+# poet-proc tree-sampling overhead measurement (ADR execution-and-measurement).
 # Measures the overhead of walking the process tree every 5 ms during wait loops on macOS.
 # Build the baseline binary into a disposable path and set POET_PROC_BEFORE, then build this checkout
 # (`cargo build --release -p poet-proc-cli`) and run from the repository root:
-#   POET_PROC_BEFORE=/path/to/baseline/poet-proc ledgerbook spec run measurements/tree-overhead/spec.toml
+#   POET_PROC_BEFORE=/path/to/baseline/poet-proc poet-eval spec run measurements/tree-overhead/spec.toml
 spec = 1
 measurement = "poet-proc-tree-overhead"
 group = "{cell}"

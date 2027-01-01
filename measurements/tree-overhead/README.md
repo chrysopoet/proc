@@ -10,12 +10,12 @@ Measures the overhead of sampling the process tree every 5 ms during `poet-proc 
 
 ## Execution
 
-Run from the `poet-proc` checkout root with `ledgerbook` on `PATH`:
+Run from the `poet-proc` checkout root with `poet-eval` on `PATH`:
 
 ```sh
 cargo build --release --offline --locked -p poet-proc-cli
-POET_PROC_BEFORE=/path/to/baseline/poet-proc ledgerbook spec check measurements/tree-overhead/spec.toml
-POET_PROC_BEFORE=/path/to/baseline/poet-proc ledgerbook spec run measurements/tree-overhead/spec.toml
+POET_PROC_BEFORE=/path/to/baseline/poet-proc poet-eval spec check measurements/tree-overhead/spec.toml
+POET_PROC_BEFORE=/path/to/baseline/poet-proc poet-eval spec run measurements/tree-overhead/spec.toml
 ```
 
 ## Validation

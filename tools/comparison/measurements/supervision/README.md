@@ -1,6 +1,6 @@
 # Service supervision comparison
 
-One fresh, offline ARM Linux guest per Ledgerbook trial. The service
+One fresh, offline ARM Linux guest per `poet-eval` trial. The service
 touches 8 MiB and starts a worker that touches 24 MiB, publishes its PID,
 then sleeps one second. `poet-proc` and process-wrap stop the service after
 a 5 ms readiness poll. Hyperfine allows natural completion to measure
@@ -26,9 +26,9 @@ smolvm machine run --net --block-private -I debian:trixie-slim --init 'apt-get u
 cargo install --locked --root "$TMPDIR/tools" --target aarch64-unknown-linux-musl --version 2.0.0 hyperfine
 cargo build --release --locked --target aarch64-unknown-linux-musl
 cp "$TMPDIR/tools/bin/hyperfine" "$CARGO_TARGET_DIR/aarch64-unknown-linux-musl/release/compare" "$GUEST/"
-ledgerbook spec check measurements/supervision/spec.toml
-ledgerbook spec run measurements/supervision/spec.toml
-ledgerbook summary --measurement poet-proc-supervision --batch last --require-completed
+poet-eval spec check measurements/supervision/spec.toml
+poet-eval spec run measurements/supervision/spec.toml
+poet-eval summary --measurement poet-proc-supervision --batch last --require-completed
 ```
 
 The online command prepares the cached Debian image once. Check for

@@ -348,7 +348,8 @@ mod processes {
         assert!(gone(child), "the service's child outlived its handle");
     }
 
-    /// Standard error appended to the caller's file (ADR k6dh): written as the program writes it,
+    /// Standard error appended to the caller's file (ADR execution-and-measurement): written as the
+    /// program writes it,
     /// after what the file held, and its tail read from there. A file that was not there is made
     /// owner-only.
     #[test]
@@ -508,7 +509,8 @@ mod processes {
         assert!(gone(pid));
     }
 
-    /// The two ways a command's wait runs (ADR b3wp): on the child's exit, and the polling
+    /// The two ways a command's wait runs (ADR execution-and-measurement): on the child's exit, and
+    /// the polling
     /// fallback of a system that cannot wait on one. Each gets its own interruption flag.
     fn waits() -> [(&'static str, System, Arc<AtomicBool>); 2] {
         let (a, b) = (

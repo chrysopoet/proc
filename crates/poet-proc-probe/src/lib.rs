@@ -1,4 +1,5 @@
-//! The probes of a network service (ADR s4fz): [`NetProbe`], an adapter of poet-proc's
+//! The probes of a network service (ADR process-supervision): [`NetProbe`], an adapter of
+//! poet-proc's
 //! `Probe` port that is ready when a TCP connection opens, or when a plain HTTP GET is answered with
 //! a 2xx status. The request is written by hand over a TCP stream, so the crate needs no HTTP
 //! client, and no network or crypto stack comes with it. A caller that needs more gives its own

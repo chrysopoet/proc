@@ -9,13 +9,13 @@ use std::path::PathBuf;
 /// The poet-proc crates each crate may depend on in its normal `[dependencies]` section.
 fn allowed(crate_name: &str) -> &'static [&'static str] {
     match crate_name {
-        // ADR s4fz: the core depends on nothing.
+        // ADR process-supervision: the core depends on nothing.
         "poet-proc" => &[],
-        // ADR s4fz: each adapter knows only the core.
+        // ADR process-supervision: each adapter knows only the core.
         "poet-proc-process" => &["poet-proc"],
         "poet-proc-probe" => &["poet-proc"],
         "poet-proc-testkit" => &["poet-proc"],
-        // ADR s4fz: the command composes the adapters; it holds no rule of its own.
+        // ADR process-supervision: the command composes the adapters; it holds no rule of its own.
         "poet-proc-cli" => &["poet-proc", "poet-proc-probe", "poet-proc-process"],
         // A stand-in for a product that depends on poet-proc: its tests do the using.
         "poet-proc-consumer" => &[],
@@ -98,19 +98,36 @@ fn uses_unsafe(source: &str) -> bool {
         })
 }
 
-/// ADR k6dh: only the process adapter has `unsafe` code.
+/// All `.rs` source files under `dir`, recursively.
+fn rust_sources(dir: &std::path::Path) -> Vec<PathBuf> {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut files = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            files.extend(rust_sources(&path));
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            files.push(path);
+        }
+    }
+    files
+}
+
+/// ADR execution-and-measurement: only the process adapter has `unsafe` code, contained in
+/// `src/platform/`.
 #[test]
 fn only_the_process_adapter_has_unsafe_code() {
     for entry in fs::read_dir(crates_dir()).expect("read crates/") {
         let dir = entry.expect("crate directory").path();
         let name = dir.file_name().unwrap().to_string_lossy().into_owned();
-        let Ok(sources) = fs::read_dir(dir.join("src")) else {
-            continue;
-        };
-        for source in sources {
-            let path = source.expect("source file").path();
+        let src = dir.join("src");
+        let platform = src.join("platform");
+        for path in rust_sources(&src) {
             let text = fs::read_to_string(&path).unwrap_or_default();
-            if name != "poet-proc-process" {
+            let allowed = name == "poet-proc-process" && path.starts_with(&platform);
+            if !allowed {
                 assert!(!uses_unsafe(&text), "{} has unsafe code", path.display());
             }
         }

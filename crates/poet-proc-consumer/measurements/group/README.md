@@ -3,7 +3,7 @@
 Use a private scratch directory as TMPDIR. From the repository root run
 `cargo test -p poet-proc-consumer --test timeline`, build with
 `cargo build -p poet-proc-consumer --example group_sample` and run
-`ledgerbook spec run crates/poet-proc-consumer/measurements/group/spec.toml`.
+`poet-eval spec run crates/poet-proc-consumer/measurements/group/spec.toml`.
 Release the scratch directory after the run. Nine cases leave 144 MiB of
 fixture files there. Each worker maps up to 16 MiB plus interpreter overhead.
 

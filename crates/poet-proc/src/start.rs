@@ -22,7 +22,7 @@ pub enum Stdout {
     Keep,
     /// To the caller's standard output, as it is written.
     Inherit,
-    /// To the system's null device: nothing is kept or handed on (ADR k6dh).
+    /// To the system's null device: nothing is kept or handed on (ADR execution-and-measurement).
     Discard,
 }
 
@@ -36,7 +36,8 @@ pub enum Stderr {
     /// [`crate::Execution::stderr_tail`]).
     Tail,
     /// To the end of the caller's file at this path, as it is written, made owner-only if it is
-    /// not there (ADR k6dh). Its last [`TAIL_BYTES`] can be read as with [`Stderr::Tail`]; what
+    /// not there (ADR execution-and-measurement). Its last [`TAIL_BYTES`] can be read as with
+    /// [`Stderr::Tail`]; what
     /// the file held before is kept.
     Append(PathBuf),
 }

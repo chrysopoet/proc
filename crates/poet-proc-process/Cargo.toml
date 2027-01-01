@@ -20,6 +20,3 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 
 [dev-dependencies]
 poet-proc-testkit = { path = "../poet-proc-testkit" }
-
-[target.'cfg(unix)'.dev-dependencies]
-libc = "0.2"
