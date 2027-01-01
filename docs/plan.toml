@@ -2,15 +2,6 @@ namespace = "chrysopoet/proc"
 
 # ---- next
 
-[[item]]
-id = "chrysopoet/proc/weak-ordering-queue-audit"
-horizon = "next"
-title = "Audit cross-OS shared-memory IPC and queue synchronization under ARM64 weak ordering vs locks"
-depends_on = ["materith/cpu/barriers-and-ordering"]
-category = "experiment"
-design = "Grounded on materith/cpu/barriers-and-ordering, audit poet-proc synchronization primitives and worker queues for ARM64 weak-ordering hazards that stay latent on x86 TSO, and benchmark Acquire/Release atomics and fences against standard locks across uncontended and contended worker counts. Controls: standard mutex/lock baseline, Acquire/Release atomic queue, and stress/model-checked ordering regression tests. Output: verified audit/tests, poet-eval batch, and v2 finding in docs/model.toml."
-acceptance = "Ordering tests pass deterministically on ARM64 macOS and Linux container checks, poet-eval compares lock vs atomic latency/throughput with exact message parity, and a verified v2 finding passes cr8work model check and cr8work graph check."
-
 # ---- later
 
 [[item]]
