@@ -1,37 +1,22 @@
 namespace = "chrysopoet/proc"
 
-# What is left to do. Work, not decisions and not current state: the decisions are in docs/adr/,
-# what is built is in the README.
-#
-# One [[item]] for each piece of work. An item is removed when its work is done, and version
-# control keeps the history. A tool checks this file:
-#   - ids are unique, and `after`, `blocked_by`, `adr` and `delivers` name things that exist;
-#   - `after` has no cycle, and the items of horizon "next" are listed in an order `after` allows;
-#   - a `blocked_by` question is still open; once it is answered the blocker is removed;
-#   - a `delivers` claim has no check yet; once it has one, the delivery is removed, and an item
-#     with no delivery left and no other work is done and removed;
-#   - every claim that has no check is delivered by some item;
-#   - `adr` does not repeat an ADR that `delivers` already names.
-#
-# horizon  "next": the order of work now.  "later": designed, not started. A later item becomes an
-#          ADR (and then work) when the owner starts it.
-# after    ids of items that come first.
-# blocked_by  ids of open questions (docs/questions.toml) that stop the item.
-# adr      ids of the ADRs the item concerns, other than those of the claims it delivers.
-# delivers "<adr id>/<claim id>" of the claims the item gives a check.
+# ---- next
 
+[[item]]
+id = "chrysopoet/proc/weak-ordering-queue-audit"
+horizon = "next"
+title = "Audit cross-OS shared-memory IPC and queue synchronization under ARM64 weak ordering vs locks"
+depends_on = ["materith/cpu/barriers-and-ordering"]
+category = "experiment"
+design = "Grounded on materith/cpu/barriers-and-ordering, audit poet-proc synchronization primitives and worker queues for ARM64 weak-ordering hazards that stay latent on x86 TSO, and benchmark Acquire/Release atomics and fences against standard locks across uncontended and contended worker counts. Controls: standard mutex/lock baseline, Acquire/Release atomic queue, and stress/model-checked ordering regression tests. Output: verified audit/tests, poet-eval batch, and v2 finding in docs/model.toml."
+acceptance = "Ordering tests pass deterministically on ARM64 macOS and Linux container checks, poet-eval compares lock vs atomic latency/throughput with exact message parity, and a verified v2 finding passes cr8work model check and cr8work graph check."
 
-# ---- goals
-
-# --------------------------------------------------------------- next
-
-# --------------------------------------------------------------- later
+# ---- later
 
 [[item]]
 id = "chrysopoet/proc/output-probe"
 horizon = "later"
 title = "A probe of the output: ready when the program prints a line"
-adr = ["chrysopoet/proc/process-supervision"]
-design = '''
-Added when a product needs it. Until then a library caller gives its own `Probe`.
-'''
+design = "Added when a product needs it. Until then a library caller gives its own `Probe`.\n"
+
+# ---- inbox
