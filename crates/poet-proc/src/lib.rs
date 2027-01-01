@@ -11,6 +11,7 @@
 #![warn(missing_docs)]
 
 mod error;
+pub mod queue;
 mod ready;
 mod serve;
 mod start;
