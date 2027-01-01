@@ -25,7 +25,7 @@ pub fn json_text(value: &Json) -> String {
 }
 
 /// A byte count in the largest binary unit that keeps it at one or more.
-/// A peak memory in words, or that the system did not give it (ADR k6dh).
+/// A peak memory in words, or that the system did not give it (ADR execution-and-measurement).
 fn peak(count: Option<u64>) -> String {
     count.map_or_else(|| "unknown".to_string(), bytes)
 }

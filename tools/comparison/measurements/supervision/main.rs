@@ -1,4 +1,4 @@
-//! One trial per fresh Linux guest. Ledgerbook owns the repetitions.
+//! One trial per fresh Linux guest. `poet-eval` owns the repetitions.
 use poet_proc::{wait_ready, Program, Readiness, Start, TreeMemory};
 use poet_proc_process::System;
 use process_wrap::std::{CommandWrap, ProcessGroup};

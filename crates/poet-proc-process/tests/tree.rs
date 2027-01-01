@@ -1,4 +1,5 @@
-//! The process-tree footprint of a command (ADR k6dh): on macOS, the largest sampled footprint of
+//! The process-tree footprint of a command (ADR execution-and-measurement): on macOS, the largest
+//! sampled footprint of
 //! the command's process and of every process below it by parent id. Real processes only.
 
 #[cfg(target_os = "macos")]

@@ -1,6 +1,6 @@
 //! The command's errors. Each has a stable code, for `--json`, and an exit code: 2 when the request
 //! was wrong or refused, 1 when the program could not be started or the machine failed, 3 when a
-//! server was never ready (ADR s4fz), 130 when interrupted.
+//! server was never ready (ADR process-supervision), 130 when interrupted.
 
 use std::fmt;
 #[cfg(test)]

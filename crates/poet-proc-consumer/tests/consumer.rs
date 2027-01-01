@@ -26,7 +26,7 @@ fn shell(script: &str) -> Start {
 }
 
 /// A peak memory is a figure, never zero. Unix always gives it; Windows may not once the process
-/// has ended, as under Wine (ADR k6dh).
+/// has ended, as under Wine (ADR execution-and-measurement).
 fn assert_a_peak(peak: Option<u64>) {
     assert_ne!(peak, Some(0), "a figure the system cannot give is absent");
     #[cfg(unix)]

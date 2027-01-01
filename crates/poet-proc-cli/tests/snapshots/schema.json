@@ -86,7 +86,7 @@
           ]
         },
         "peak_memory_bytes": {
-          "description": "The largest resident memory of the program's own process, in bytes, or null when the system no longer gives it once the program has ended, as Wine may on Windows. On macOS it is the largest of the program and the processes it waited for, at their own peaks, as the kernel reports them (ADR k6dh).",
+          "description": "The largest resident memory of the program's own process, in bytes, or null when the system no longer gives it once the program has ended, as Wine may on Windows. On macOS it is the largest of the program and the processes it waited for, at their own peaks, as the kernel reports them (ADR execution-and-measurement).",
           "minimum": 0,
           "type": [
             "integer",
@@ -117,7 +117,7 @@
           "type": "boolean"
         },
         "tree_peak_footprint_bytes": {
-          "description": "macOS only: the largest, over samples taken every 5 ms while the program ran, of the physical footprint of the program's process and of every process below it by parent id, in bytes. A lower bound (ADR k6dh); null on other systems.",
+          "description": "macOS only: the largest, over samples taken every 5 ms while the program ran, of the physical footprint of the program's process and of every process below it by parent id, in bytes. A lower bound (ADR execution-and-measurement); null on other systems.",
           "minimum": 0,
           "type": [
             "integer",
