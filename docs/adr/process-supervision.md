@@ -6,6 +6,11 @@ area = "product"
 id = "c1"
 text = "A library consumer waits for readiness, reads positive resident memory and stops the running service."
 check = "test crates/poet-proc-consumer/tests/consumer.rs::a_server_is_started_waited_for_watched_and_stopped"
+
+[[claim]]
+id = "c2"
+text = "Zero-unsafe Acquire/Release SPSC and MPMC queues preserve ARM64 happens-before visibility and exact message parity under contended multi-worker transfers."
+check = "test crates/poet-proc/src/queue.rs::mpmc_and_mutex_queues_deliver_exact_message_parity_under_contended_workers"
 +++
 # poet-proc: cross-platform process supervision library and CLI
 
