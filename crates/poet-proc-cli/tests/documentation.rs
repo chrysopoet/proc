@@ -103,7 +103,7 @@ fn the_golden_path_of_the_main_readme_runs() {
         "the report is shown:\n{err}"
     );
     assert!(
-        out.contains("\"timed_out\": true"),
+        out.contains("\"timed_out\":true"),
         "the limit stopped the program:\n{out}"
     );
 }
