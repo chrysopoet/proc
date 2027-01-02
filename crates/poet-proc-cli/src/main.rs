@@ -345,7 +345,7 @@ fn run(
         Command::Schema => {
             let document = schema::document();
             Ok(output::Answer {
-                text: output::json_text(&document),
+                text: output::pretty_json_text(&document),
                 report: None,
                 json: document,
                 interrupted: false,
